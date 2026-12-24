@@ -10,10 +10,14 @@ import {
   listPublishedArticles,
   listPublishedPosters,
 } from '../services/contentService';
+import { listPublicCampaigns } from '../services/campaignService';
+import type { CampaignRecord } from '../types/campaigns';
 import type { ContentArticleRecord, ContentPosterRecord } from '../types/content';
+import { CampaignCard } from '../components/campaigns/CampaignCard';
 import { ArticleCard } from '../components/content/ArticleCard';
 import { PosterCard } from '../components/content/PosterCard';
 import { PosterPreviewModal } from '../components/content/PosterPreviewModal';
+import { SeoOverrideHead } from '../components/seo/SeoManager';
 import { getButtonClasses } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
@@ -28,6 +32,7 @@ export default function CategoryDetailPage() {
   const [search, setSearch] = useState('');
   const [articles, setArticles] = useState<ContentArticleRecord[]>([]);
   const [posters, setPosters] = useState<ContentPosterRecord[]>([]);
+  const [campaigns, setCampaigns] = useState<CampaignRecord[]>([]);
   const [isPreviewSource, setIsPreviewSource] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedPoster, setSelectedPoster] = useState<ContentPosterRecord | null>(null);
@@ -62,14 +67,26 @@ export default function CategoryDetailPage() {
         page: 1,
         pageSize: 12,
       }),
-    ]).then(([articleRes, posterRes]) => {
+      listPublicCampaigns(
+        {
+          categorySlug: category.slug,
+          search,
+          page: 1,
+          pageSize: 6,
+        },
+        locale,
+      ),
+    ]).then(([articleRes, posterRes, campaignRes]) => {
       if (!active) {
         return;
       }
       setArticles(articleRes.items);
       setPosters(posterRes.items);
+      setCampaigns(campaignRes.items);
       setIsPreviewSource(
-        articleRes.source === 'preview' || posterRes.source === 'preview',
+        articleRes.source === 'preview' ||
+          posterRes.source === 'preview' ||
+          campaignRes.source === 'preview',
       );
       setLoading(false);
     });
@@ -104,6 +121,20 @@ export default function CategoryDetailPage() {
 
   return (
     <div className="portal-container py-12 md:py-16">
+      <SeoOverrideHead
+        title={`${copy.title} | ${t.meta.siteTitle}`}
+        description={copy.description}
+        canonicalPath={`/categories/${category.slug}`}
+        imagePath={category.imagePath}
+        imageAlt={copy.imageAlt}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: copy.title,
+          description: copy.description,
+          inLanguage: locale === 'ne' ? 'ne-NP' : 'en-NP',
+        }}
+      />
       <Link
         to="/categories"
         className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-civic-blue hover:text-crimson transition-colors duration-150"
@@ -261,18 +292,26 @@ export default function CategoryDetailPage() {
               <h3 className="font-display text-xl font-semibold text-ink-primary">
                 {t.content.categoryCampaignsHeading}
               </h3>
-              <div className="mt-5">
-                <EmptyState
-                  title={t.content.categoryCampaignsHeading}
-                  description={t.content.categoryCampaignsEmpty}
-                  icon={<Megaphone className="h-5 w-5" aria-hidden="true" />}
-                  action={
-                    <Link to="/campaigns" className={getButtonClasses('ghost')}>
-                      {t.nav.campaigns}
-                    </Link>
-                  }
-                />
-              </div>
+              {campaigns.length > 0 ? (
+                <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {campaigns.map((campaign) => (
+                    <CampaignCard key={campaign.id} campaign={campaign} />
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-5">
+                  <EmptyState
+                    title={t.content.categoryCampaignsHeading}
+                    description={t.content.categoryCampaignsEmpty}
+                    icon={<Megaphone className="h-5 w-5" aria-hidden="true" />}
+                    action={
+                      <Link to="/campaigns" className={getButtonClasses('ghost')}>
+                        {t.nav.campaigns}
+                      </Link>
+                    }
+                  />
+                </div>
+              )}
             </div>
           </div>
         )}

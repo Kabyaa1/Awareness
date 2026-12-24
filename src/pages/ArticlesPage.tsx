@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Info, RotateCcw, Star } from 'lucide-react';
 import { AWARENESS_CATEGORIES } from '../config/categories';
+import { ARTICLES_PAGE_SIZE, type ArticleSortOrder } from '../config/content';
+import { formatMessage } from '../i18n/helpers';
 import { useI18n } from '../i18n/I18nContext';
 import { listPublicTags, listPublishedArticles } from '../services/contentService';
 import type {
@@ -15,19 +18,41 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Input, Select } from '../components/ui/Input';
 import { LoadingState } from '../components/ui/LoadingState';
 
-const ARTICLES_PAGE_SIZE = 3;
+/** Parses a positive integer page parameter safely, falling back to page 1. */
+function parsePageParam(raw: string | null): number {
+  if (!raw) {
+    return 1;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+}
 
-/** Public searchable, filterable, and paginated listing of published awareness articles. */
+/** Public searchable, filterable, sortable, and paginated listing of published awareness articles. */
 export default function ArticlesPage() {
   const { locale, t } = useI18n();
-  const [search, setSearch] = useState('');
-  const [categorySlug, setCategorySlug] = useState('');
-  const [tagSlug, setTagSlug] = useState('');
-  const [featuredOnly, setFeaturedOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resultsTopRef = useRef<HTMLDivElement | null>(null);
+
+  const search = searchParams.get('q') ?? '';
+  const categorySlug = searchParams.get('category') ?? '';
+  const tagSlug = searchParams.get('tag') ?? '';
+  const featuredOnly = searchParams.get('featured') === '1';
+  const sortOrder: ArticleSortOrder =
+    searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  const page = parsePageParam(searchParams.get('page'));
+
   const [tags, setTags] = useState<ContentTag[]>([]);
   const [result, setResult] = useState<PaginatedResult<ContentArticleRecord> | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const updateQueryParams = (
+    updater: (next: URLSearchParams) => void,
+    replace = false,
+  ) => {
+    const next = new URLSearchParams(searchParams);
+    updater(next);
+    setSearchParams(next, { replace });
+  };
 
   useEffect(() => {
     let active = true;
@@ -50,33 +75,56 @@ export default function ArticlesPage() {
         categorySlug: categorySlug || undefined,
         tagSlug: tagSlug || undefined,
         featuredOnly,
+        sortOrder,
         page,
         pageSize: ARTICLES_PAGE_SIZE,
       },
       locale,
     ).then((envelope) => {
-      if (active) {
-        setResult(envelope);
-        setLoading(false);
+      if (!active) {
+        return;
       }
+      setResult(envelope);
+      setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [search, categorySlug, tagSlug, featuredOnly, page, locale]);
+  }, [search, categorySlug, tagSlug, featuredOnly, sortOrder, page, locale]);
 
   const hasFilters = useMemo(
-    () => Boolean(search.trim() || categorySlug || tagSlug || featuredOnly),
-    [search, categorySlug, tagSlug, featuredOnly],
+    () =>
+      Boolean(
+        search.trim() ||
+          categorySlug ||
+          tagSlug ||
+          featuredOnly ||
+          sortOrder !== 'newest',
+      ),
+    [search, categorySlug, tagSlug, featuredOnly, sortOrder],
   );
 
   const resetFilters = () => {
-    setSearch('');
-    setCategorySlug('');
-    setTagSlug('');
-    setFeaturedOnly(false);
-    setPage(1);
+    setSearchParams(new URLSearchParams(), { replace: true });
   };
+
+  const handlePageChange = (nextPage: number) => {
+    updateQueryParams((next) => {
+      if (nextPage <= 1) {
+        next.delete('page');
+      } else {
+        next.set('page', String(nextPage));
+      }
+    });
+    resultsTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const rangeStart =
+    result && result.totalItems > 0 ? (result.page - 1) * result.pageSize + 1 : 0;
+  const rangeEnd =
+    result && result.totalItems > 0
+      ? Math.min(result.totalItems, result.page * result.pageSize)
+      : 0;
 
   return (
     <div>
@@ -107,26 +155,40 @@ export default function ArticlesPage() {
           className="rounded-[var(--radius-md)] border border-border-subtle bg-surface p-5"
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="md:col-span-5">
+            <div className="md:col-span-4">
               <Input
                 label={t.content.searchLabel}
                 type="search"
                 value={search}
                 placeholder={t.content.searchArticlesPlaceholder}
                 onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
+                  const val = event.target.value;
+                  updateQueryParams((next) => {
+                    if (val) {
+                      next.set('q', val);
+                    } else {
+                      next.delete('q');
+                    }
+                    next.delete('page');
+                  }, true);
                 }}
               />
             </div>
 
-            <div className="md:col-span-4">
+            <div className="md:col-span-3">
               <Select
                 label={t.content.categoryFilterLabel}
                 value={categorySlug}
                 onChange={(event) => {
-                  setCategorySlug(event.target.value);
-                  setPage(1);
+                  const val = event.target.value;
+                  updateQueryParams((next) => {
+                    if (val) {
+                      next.set('category', val);
+                    } else {
+                      next.delete('category');
+                    }
+                    next.delete('page');
+                  });
                 }}
               >
                 <option value="">{t.content.allCategories}</option>
@@ -143,8 +205,15 @@ export default function ArticlesPage() {
                 label={t.content.tagFilterLabel}
                 value={tagSlug}
                 onChange={(event) => {
-                  setTagSlug(event.target.value);
-                  setPage(1);
+                  const val = event.target.value;
+                  updateQueryParams((next) => {
+                    if (val) {
+                      next.set('tag', val);
+                    } else {
+                      next.delete('tag');
+                    }
+                    next.delete('page');
+                  });
                 }}
               >
                 <option value="">{t.content.allTags}</option>
@@ -155,6 +224,27 @@ export default function ArticlesPage() {
                 ))}
               </Select>
             </div>
+
+            <div className="md:col-span-2">
+              <Select
+                label={t.content.sortLabel}
+                value={sortOrder}
+                onChange={(event) => {
+                  const val = event.target.value === 'oldest' ? 'oldest' : 'newest';
+                  updateQueryParams((next) => {
+                    if (val === 'oldest') {
+                      next.set('sort', 'oldest');
+                    } else {
+                      next.delete('sort');
+                    }
+                    next.delete('page');
+                  });
+                }}
+              >
+                <option value="newest">{t.content.sortNewest}</option>
+                <option value="oldest">{t.content.sortOldest}</option>
+              </Select>
+            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
@@ -162,8 +252,14 @@ export default function ArticlesPage() {
               type="button"
               aria-pressed={featuredOnly}
               onClick={() => {
-                setFeaturedOnly((current) => !current);
-                setPage(1);
+                updateQueryParams((next) => {
+                  if (featuredOnly) {
+                    next.delete('featured');
+                  } else {
+                    next.set('featured', '1');
+                  }
+                  next.delete('page');
+                });
               }}
               className={[
                 'inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2 text-sm font-semibold transition-colors duration-150',
@@ -176,18 +272,33 @@ export default function ArticlesPage() {
               <span>{t.content.featuredOnlyLabel}</span>
             </button>
 
-            {hasFilters ? (
-              <Button variant="ghost" onClick={resetFilters}>
-                <span className="inline-flex items-center gap-1.5">
-                  <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{t.content.resetFilters}</span>
-                </span>
-              </Button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-4">
+              {!loading && result && result.totalItems > 0 ? (
+                <p
+                  aria-live="polite"
+                  className="text-sm font-medium tabular-nums text-ink-secondary"
+                >
+                  {formatMessage(t.content.showingRangeTotal, {
+                    start: rangeStart,
+                    end: rangeEnd,
+                    total: result.totalItems,
+                  })}
+                </p>
+              ) : null}
+
+              {hasFilters ? (
+                <Button variant="ghost" onClick={resetFilters}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t.content.resetFilters}</span>
+                  </span>
+                </Button>
+              ) : null}
+            </div>
           </div>
         </section>
 
-        <div className="mt-8">
+        <div ref={resultsTopRef} className="mt-8 scroll-mt-6">
           {loading ? (
             <LoadingState label={t.common.loading} />
           ) : result && result.items.length > 0 ? (
@@ -200,9 +311,11 @@ export default function ArticlesPage() {
               <PaginationControls
                 page={result.page}
                 totalPages={result.totalPages}
+                totalItems={result.totalItems}
+                pageSize={result.pageSize}
                 hasPrev={result.hasPrev}
                 hasNext={result.hasNext}
-                onPageChange={(nextPage) => setPage(nextPage)}
+                onPageChange={handlePageChange}
               />
             </>
           ) : (

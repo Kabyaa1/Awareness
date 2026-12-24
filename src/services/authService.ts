@@ -166,7 +166,7 @@ export async function fetchUserProfile(
     const [profileRes, roleRes] = await Promise.all([
       client
         .from('user_profiles')
-        .select('id, display_name, preferred_locale, avatar_path, account_status, email_verified, created_at, updated_at')
+        .select('id, display_name, preferred_locale, avatar_path, account_status, email_verified, can_handle_child_protection, created_at, updated_at')
         .eq('id', userId)
         .single(),
       client
@@ -192,6 +192,7 @@ export async function fetchUserProfile(
       accountStatus: (row.account_status as UserProfileRecord['accountStatus']) ?? 'active',
       emailVerified: Boolean(row.email_verified ?? emailVerifiedFallback),
       role,
+      canHandleChildProtection: Boolean(row.can_handle_child_protection),
       createdAt: String(row.created_at ?? ''),
       updatedAt: String(row.updated_at ?? ''),
     };
@@ -459,7 +460,7 @@ export async function listManagedUsers(): Promise<AuthActionResult<UserProfileRe
     const [profilesRes, rolesRes] = await Promise.all([
       client
         .from('user_profiles')
-        .select('id, display_name, preferred_locale, avatar_path, account_status, email_verified, created_at, updated_at')
+        .select('id, display_name, preferred_locale, avatar_path, account_status, email_verified, can_handle_child_protection, created_at, updated_at')
         .order('created_at', { ascending: false }),
       client.from('role_assignments').select('user_id, role'),
     ]);
@@ -482,6 +483,7 @@ export async function listManagedUsers(): Promise<AuthActionResult<UserProfileRe
       accountStatus: row.account_status as UserProfileRecord['accountStatus'],
       emailVerified: Boolean(row.email_verified),
       role: roleMap.get(String(row.id)) ?? 'registered_citizen',
+      canHandleChildProtection: Boolean(row.can_handle_child_protection),
       createdAt: String(row.created_at ?? ''),
       updatedAt: String(row.updated_at ?? ''),
     }));

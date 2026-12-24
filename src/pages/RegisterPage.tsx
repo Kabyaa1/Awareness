@@ -1,14 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import {
+  DEFAULT_PUBLIC_PLATFORM_SETTINGS,
+  fetchPublicPlatformSettings,
+} from '../services/adminService';
 import { signUpWithEmail } from '../services/authService';
 import type { Locale } from '../types/env';
 import { validatePassword } from '../utils/rbac';
 import { validateEmail, validateRequired } from '../utils/validation';
 import { AuthConfigBanner } from '../components/auth/AuthConfigBanner';
 import { PasswordInput } from '../components/auth/PasswordInput';
-import { Button } from '../components/ui/Button';
+import { Button, getButtonClasses } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input, Select } from '../components/ui/Input';
 
@@ -26,6 +30,21 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [allowRegistrations, setAllowRegistrations] = useState(
+    DEFAULT_PUBLIC_PLATFORM_SETTINGS.allowRegistrations,
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicPlatformSettings().then((settings) => {
+      if (active) {
+        setAllowRegistrations(settings.allowRegistrations);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -102,17 +121,42 @@ export default function RegisterPage() {
           <AuthConfigBanner />
 
           <Card padding="lg">
-            {formError ? (
-              <div
-                role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-error-border bg-error-soft px-3.5 py-3 text-sm font-medium text-error"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{formError}</span>
+            {!allowRegistrations ? (
+              <div className="space-y-4">
+                <div
+                  role="note"
+                  className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-info-border bg-info-soft p-4 text-sm text-ink-secondary"
+                >
+                  <Info className="mt-0.5 h-5 w-5 shrink-0 text-civic-blue" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold text-ink-primary">
+                      {t.account.registrationsClosedTitle}
+                    </p>
+                    <p className="mt-1 leading-relaxed">{t.account.registrationsClosedBody}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link to="/login" className={getButtonClasses('primary', 'md')}>
+                    {t.account.signInButton}
+                  </Link>
+                  <Link to="/report" className={getButtonClasses('secondary', 'md')}>
+                    {t.nav.reportIssue}
+                  </Link>
+                </div>
               </div>
-            ) : null}
+            ) : (
+              <>
+                {formError ? (
+                  <div
+                    role="alert"
+                    className="mb-5 flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-error-border bg-error-soft px-3.5 py-3 text-sm font-medium text-error"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{formError}</span>
+                  </div>
+                ) : null}
 
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+                <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
               <Input
                 label={t.account.fullNameLabel}
                 type="text"
@@ -209,6 +253,8 @@ export default function RegisterPage() {
                 {t.account.signInButton}
               </Link>
             </div>
+              </>
+            )}
           </Card>
         </div>
       </div>

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/" />
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/about" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/about?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/about" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories/education-literacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories/education-literacy" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories/education-literacy?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories/education-literacy" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories/womens-rights</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories/womens-rights" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories/womens-rights?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories/womens-rights" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories/child-rights</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories/child-rights" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories/child-rights?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories/child-rights" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories/environment-climate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories/environment-climate" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories/environment-climate?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories/environment-climate" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/categories/civic-responsibility</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/categories/civic-responsibility" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/categories/civic-responsibility?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/categories/civic-responsibility" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/articles</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/articles" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/articles?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/articles" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/posters</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/posters" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/posters?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/posters" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/campaigns</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/campaigns" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/campaigns?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/campaigns" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/impact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/impact" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/impact?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/impact" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/donate</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/donate" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/donate?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/donate" />
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/community</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/community" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/community?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/community" />
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/report</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/report" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/report?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/report" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/contact" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/contact?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/contact" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/privacy" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/privacy?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/privacy" />
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/terms" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/terms?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/terms" />
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://nepal-social-awareness.vercel.app/accessibility</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nepal-social-awareness.vercel.app/accessibility" />
+    <xhtml:link rel="alternate" hreflang="ne" href="https://nepal-social-awareness.vercel.app/accessibility?lang=ne" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nepal-social-awareness.vercel.app/accessibility" />
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>

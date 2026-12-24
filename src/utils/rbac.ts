@@ -18,11 +18,20 @@ export const PLATFORM_ROLES: readonly PlatformRole[] = [
 /** Declarative capability flags governing navigation and UI guard checks per role. */
 export interface RolePermissionSet {
   canAccessDashboard: boolean;
+  canAccessAdminConsole: boolean;
   canEditOwnProfile: boolean;
   canManageContent: boolean;
+  canManageCategoriesAndTags: boolean;
+  canManageCampaigns: boolean;
+  canVerifyCampaignImpact: boolean;
   canModerate: boolean;
   canManageVerifications: boolean;
+  canManageReports: boolean;
   canManageUsers: boolean;
+  canSuspendUsers: boolean;
+  canManageChildProtectionClearance: boolean;
+  canViewAuditLogs: boolean;
+  canManageSettings: boolean;
   canManageSuperAdmins: boolean;
   canSubmitOrganizationRequest: boolean;
 }
@@ -31,61 +40,115 @@ export interface RolePermissionSet {
 export const ROLE_PERMISSIONS: Record<PlatformRole, RolePermissionSet> = {
   super_admin: {
     canAccessDashboard: true,
+    canAccessAdminConsole: true,
     canEditOwnProfile: true,
     canManageContent: true,
+    canManageCategoriesAndTags: true,
+    canManageCampaigns: true,
+    canVerifyCampaignImpact: true,
     canModerate: true,
     canManageVerifications: true,
+    canManageReports: true,
     canManageUsers: true,
+    canSuspendUsers: true,
+    canManageChildProtectionClearance: true,
+    canViewAuditLogs: true,
+    canManageSettings: true,
     canManageSuperAdmins: true,
     canSubmitOrganizationRequest: false,
   },
   administrator: {
     canAccessDashboard: true,
+    canAccessAdminConsole: true,
     canEditOwnProfile: true,
     canManageContent: true,
+    canManageCategoriesAndTags: true,
+    canManageCampaigns: true,
+    canVerifyCampaignImpact: true,
     canModerate: true,
     canManageVerifications: true,
+    canManageReports: true,
     canManageUsers: true,
+    canSuspendUsers: true,
+    canManageChildProtectionClearance: false,
+    canViewAuditLogs: true,
+    canManageSettings: false,
     canManageSuperAdmins: false,
     canSubmitOrganizationRequest: false,
   },
   content_creator: {
     canAccessDashboard: true,
+    canAccessAdminConsole: false,
     canEditOwnProfile: true,
     canManageContent: true,
+    canManageCategoriesAndTags: true,
+    canManageCampaigns: true,
+    canVerifyCampaignImpact: false,
     canModerate: false,
     canManageVerifications: false,
+    canManageReports: false,
     canManageUsers: false,
+    canSuspendUsers: false,
+    canManageChildProtectionClearance: false,
+    canViewAuditLogs: false,
+    canManageSettings: false,
     canManageSuperAdmins: false,
     canSubmitOrganizationRequest: false,
   },
   moderator: {
     canAccessDashboard: true,
+    canAccessAdminConsole: false,
     canEditOwnProfile: true,
     canManageContent: false,
+    canManageCategoriesAndTags: false,
+    canManageCampaigns: false,
+    canVerifyCampaignImpact: false,
     canModerate: true,
     canManageVerifications: false,
+    canManageReports: false,
     canManageUsers: false,
+    canSuspendUsers: false,
+    canManageChildProtectionClearance: false,
+    canViewAuditLogs: false,
+    canManageSettings: false,
     canManageSuperAdmins: false,
     canSubmitOrganizationRequest: false,
   },
   verified_organization: {
     canAccessDashboard: true,
+    canAccessAdminConsole: false,
     canEditOwnProfile: true,
     canManageContent: false,
+    canManageCategoriesAndTags: false,
+    canManageCampaigns: true,
+    canVerifyCampaignImpact: false,
     canModerate: false,
     canManageVerifications: false,
+    canManageReports: false,
     canManageUsers: false,
+    canSuspendUsers: false,
+    canManageChildProtectionClearance: false,
+    canViewAuditLogs: false,
+    canManageSettings: false,
     canManageSuperAdmins: false,
     canSubmitOrganizationRequest: true,
   },
   registered_citizen: {
     canAccessDashboard: true,
+    canAccessAdminConsole: false,
     canEditOwnProfile: true,
     canManageContent: false,
+    canManageCategoriesAndTags: false,
+    canManageCampaigns: false,
+    canVerifyCampaignImpact: false,
     canModerate: false,
     canManageVerifications: false,
+    canManageReports: false,
     canManageUsers: false,
+    canSuspendUsers: false,
+    canManageChildProtectionClearance: false,
+    canViewAuditLogs: false,
+    canManageSettings: false,
     canManageSuperAdmins: false,
     canSubmitOrganizationRequest: true,
   },
@@ -113,12 +176,26 @@ export function hasPermission(
   return ROLE_PERMISSIONS[role][permission];
 }
 
+/** Verifies whether an actor may confirm participant attendance for a specific campaign. */
+export function canVerifyCampaignAttendance(
+  role: PlatformRole | null | undefined,
+  isCreatorOrOrganizer: boolean,
+): boolean {
+  if (!role) {
+    return false;
+  }
+  if (role === 'super_admin' || role === 'administrator') {
+    return true;
+  }
+  return (role === 'content_creator' || role === 'verified_organization') && isCreatorOrOrganizer;
+}
+
 /** Returns the safe role-specific post-login destination path. */
 export function getPostLoginRedirect(role: PlatformRole | null | undefined): string {
   switch (role) {
     case 'super_admin':
     case 'administrator':
-      return '/admin/verifications';
+      return '/admin';
     case 'content_creator':
       return '/creator';
     case 'moderator':
@@ -154,7 +231,50 @@ export function canModifyUserRole(
   return true;
 }
 
-/** Validates internal redirect targets strictly blocking external URLs and protocol-relative paths. */
+/** Prevents self-suspension and enforces that only Super Admins can suspend/reactivate administrators. */
+export function canModifyAccountStatus(
+  actorRole: PlatformRole | null | undefined,
+  targetCurrentRole: PlatformRole,
+  isSelf: boolean,
+): boolean {
+  if (isSelf || !actorRole) {
+    return false;
+  }
+  if (actorRole === 'super_admin') {
+    return true;
+  }
+  if (actorRole !== 'administrator') {
+    return false;
+  }
+  return targetCurrentRole !== 'super_admin' && targetCurrentRole !== 'administrator';
+}
+
+/** Enforces that only Super Admins may grant or revoke specialized child-protection report clearance. */
+export function canGrantChildProtectionClearance(
+  actorRole: PlatformRole | null | undefined,
+): boolean {
+  return actorRole === 'super_admin';
+}
+
+/** Enforces strict isolation of private anonymous reports and specialized child-protection cases. */
+export function canViewReportCategory(
+  role: PlatformRole | null | undefined,
+  canHandleChildProtection: boolean | undefined,
+  categorySlug: string,
+): boolean {
+  if (!role) {
+    return false;
+  }
+  if (role === 'super_admin') {
+    return true;
+  }
+  if (categorySlug === 'child_protection') {
+    return Boolean(canHandleChildProtection) && (role === 'administrator' || role === 'moderator');
+  }
+  return role === 'administrator';
+}
+
+/** Validates internal redirect targets strictly blocking external URLs, control chars, and protocol-relative paths. */
 export function sanitizeRedirectPath(
   raw: string | null | undefined,
   fallback = '/dashboard',
@@ -163,6 +283,9 @@ export function sanitizeRedirectPath(
     return fallback;
   }
   const trimmed = raw.trim();
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) {
+    return fallback;
+  }
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
     return fallback;
   }

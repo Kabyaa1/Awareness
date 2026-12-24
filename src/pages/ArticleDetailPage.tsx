@@ -16,6 +16,7 @@ import {
 import { ArticleCard } from '../components/content/ArticleCard';
 import { ArticleContentRenderer } from '../components/content/ArticleContentRenderer';
 import { ShareButton } from '../components/content/ShareButton';
+import { SeoOverrideHead } from '../components/seo/SeoManager';
 import { getButtonClasses } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
@@ -66,6 +67,11 @@ export default function ArticleDetailPage() {
   if (!article || !translation) {
     return (
       <div className="portal-container py-16">
+        <SeoOverrideHead
+          title={`${t.content.articleNotFoundTitle} | ${t.meta.siteTitle}`}
+          description={t.content.articleNotFoundBody}
+          robots="noindex, nofollow"
+        />
         <div className="mx-auto max-w-2xl">
           <EmptyState
             kicker={t.notFound.kicker}
@@ -94,6 +100,26 @@ export default function ArticleDetailPage() {
 
   return (
     <div className="portal-container py-10 md:py-14">
+      <SeoOverrideHead
+        title={`${translation.title} | ${t.meta.siteTitle}`}
+        description={translation.summary}
+        canonicalPath={`/articles/${article.slug}`}
+        ogType="article"
+        imagePath={article.coverImagePath}
+        imageAlt={article.coverImageAlt?.[locale] ?? translation.title}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: translation.title,
+          description: translation.summary,
+          author: {
+            '@type': 'Person',
+            name: article.authorName,
+          },
+          datePublished: article.publishedAt ?? undefined,
+          inLanguage: translation.locale === 'ne' ? 'ne-NP' : 'en-NP',
+        }}
+      />
       <Link
         to="/articles"
         className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-civic-blue hover:text-crimson transition-colors duration-150"

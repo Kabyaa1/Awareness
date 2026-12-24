@@ -1,0 +1,24 @@
+# Robots directives for the Nepal Social Awareness Platform
+# Only public editorial, educational, campaign, and anonymous reporting entry pages are indexable.
+
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /organization
+Disallow: /creator
+Disallow: /moderation
+Disallow: /manage/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /report/confirmation
+Disallow: /status
+Disallow: /api/
+
+Sitemap: /sitemap.xml

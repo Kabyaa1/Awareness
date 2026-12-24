@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createEmptyHomepageData,
+  fetchPublicHomepageData,
   isVerifiedMetric,
   normalizeProgressPercent,
 } from './publicContent';
@@ -16,6 +17,29 @@ test('createEmptyHomepageData never populates fake statistics or content', () =>
   assert.equal(empty.stats.educationalPosters, null);
   assert.equal(empty.stats.activeCampaigns, null);
   assert.equal(empty.stats.approvedDiscussions, null);
+});
+
+test('fetchPublicHomepageData synchronizes articles, posters, campaigns, discussions, resources, and stats in preview mode', async () => {
+  const data = await fetchPublicHomepageData('en');
+  assert.equal(data.status, 'ready');
+  assert.equal(data.source, 'preview');
+  assert.equal(data.featuredArticles.length, 2);
+  assert.equal(data.recentArticles.length, 4);
+  const featuredIds = new Set(data.featuredArticles.map((a) => a.id));
+  assert.equal(
+    data.recentArticles.some((a) => featuredIds.has(a.id)),
+    false,
+  );
+  assert.equal(data.popularPosters.length, 4);
+  assert.equal(data.importantResources.length, 4);
+  assert.ok(data.importantResources.some((r) => r.kind === 'poster'));
+  assert.ok(data.importantResources.some((r) => r.kind === 'guide'));
+  assert.equal(data.activeCampaigns.length, 3);
+  assert.equal(data.approvedDiscussions.length, 3);
+  assert.equal(data.stats.publishedArticles, 50);
+  assert.equal(data.stats.educationalPosters, 4);
+  assert.equal(data.stats.activeCampaigns, 4);
+  assert.equal(data.stats.approvedDiscussions, 3);
 });
 
 test('isVerifiedMetric rejects negatives, NaN, and non-numbers', () => {

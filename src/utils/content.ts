@@ -1,3 +1,4 @@
+import { ARTICLES_PAGE_SIZE } from '../config/content';
 import type {
   ArticleContentBlock,
   ContentArticleRecord,
@@ -120,11 +121,28 @@ export function resolveArticleTranslation(
   return article.translations[locale] ?? article.translations.en ?? article.translations.ne ?? null;
 }
 
+/** Placeholder editorial label stripped from public article cards. */
+const PLACEHOLDER_AUTHOR_LABELS = new Set(['preview editorial desk']);
+
+/** Returns a clean author label for public article cards or null for empty/placeholder labels. */
+export function resolvePublicAuthorLabel(
+  authorName: string | null | undefined,
+): string | null {
+  if (!authorName) {
+    return null;
+  }
+  const trimmed = authorName.trim();
+  if (!trimmed || PLACEHOLDER_AUTHOR_LABELS.has(trimmed.toLowerCase())) {
+    return null;
+  }
+  return trimmed;
+}
+
 /** Slices an ordered collection into a normalized paginated envelope. */
 export function paginateItems<T>(
   items: readonly T[],
   requestedPage = 1,
-  requestedPageSize = 6,
+  requestedPageSize = ARTICLES_PAGE_SIZE,
   source: 'supabase' | 'preview' = 'preview',
 ): PaginatedResult<T> {
   const pageSize = Math.max(1, Math.min(24, Math.floor(requestedPageSize)));

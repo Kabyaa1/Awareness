@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { MainLayout } from './layouts/MainLayout';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { SeoManager, SeoProvider } from './components/seo/SeoManager';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { LoadingState } from './components/ui/LoadingState';
 import { NotificationProvider } from './components/ui/Notification';
@@ -17,6 +18,11 @@ const ArticlesPage = lazy(() => import('./pages/ArticlesPage'));
 const ArticleDetailPage = lazy(() => import('./pages/ArticleDetailPage'));
 const PostersPage = lazy(() => import('./pages/PostersPage'));
 const PosterDetailPage = lazy(() => import('./pages/PosterDetailPage'));
+const CampaignsPage = lazy(() => import('./pages/CampaignsPage'));
+const CampaignDetailPage = lazy(() => import('./pages/CampaignDetailPage'));
+const DonationDemoPage = lazy(() => import('./pages/DonationDemoPage'));
+const ImpactDashboardPage = lazy(() => import('./pages/ImpactDashboardPage'));
+const CampaignManagePage = lazy(() => import('./pages/CampaignManagePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
@@ -25,9 +31,18 @@ const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrganizationPage = lazy(() => import('./pages/OrganizationPage'));
-const AdminVerificationsPage = lazy(() => import('./pages/AdminVerificationsPage'));
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'));
+const AdminCmsPage = lazy(() => import('./pages/admin/AdminCmsPage'));
+const AdminOrganizationsPage = lazy(() => import('./pages/admin/AdminOrganizationsPage'));
+const AdminAuditLogsPage = lazy(() => import('./pages/admin/AdminAuditLogsPage'));
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'));
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
-const RoleWorkspacePage = lazy(() => import('./pages/RoleWorkspacePage'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const DiscussionDetailPage = lazy(() => import('./pages/DiscussionDetailPage'));
+const ModerationPage = lazy(() => import('./pages/ModerationPage'));
+const ReportPage = lazy(() => import('./pages/ReportPage'));
+const ReportConfirmationPage = lazy(() => import('./pages/ReportConfirmationPage'));
 const InfoPage = lazy(() => import('./pages/InfoPage'));
 const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage'));
 const EnvironmentPage = lazy(() => import('./pages/EnvironmentPage'));
@@ -38,7 +53,12 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 function AppRoutes() {
   const { t } = useI18n();
   const placeholderModules = MODULE_ROUTES.filter(
-    (mod) => mod.id !== 'articles' && mod.id !== 'posters',
+    (mod) =>
+      mod.id !== 'articles' &&
+      mod.id !== 'posters' &&
+      mod.id !== 'campaigns' &&
+      mod.id !== 'discussions' &&
+      mod.id !== 'report',
   );
 
   return (
@@ -59,7 +79,31 @@ function AppRoutes() {
           <Route path="/articles/:slug" element={<ArticleDetailPage />} />
           <Route path="/posters" element={<PostersPage />} />
           <Route path="/posters/:slug" element={<PosterDetailPage />} />
-          <Route path="/community" element={<ModulePlaceholderPage moduleId="discussions" />} />
+          <Route path="/campaigns" element={<CampaignsPage />} />
+          <Route path="/campaigns/:slug" element={<CampaignDetailPage />} />
+          <Route path="/donate" element={<DonationDemoPage />} />
+          <Route path="/impact" element={<ImpactDashboardPage />} />
+          <Route
+            path="/manage/campaigns"
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  'super_admin',
+                  'administrator',
+                  'content_creator',
+                  'verified_organization',
+                ]}
+              >
+                <CampaignManagePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community/:id" element={<DiscussionDetailPage />} />
+          <Route path="/discussions" element={<CommunityPage />} />
+          <Route path="/discussions/:id" element={<DiscussionDetailPage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/report/confirmation" element={<ReportConfirmationPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -97,7 +141,7 @@ function AppRoutes() {
               <ProtectedRoute
                 allowedRoles={['content_creator', 'administrator', 'super_admin']}
               >
-                <RoleWorkspacePage kind="creator" />
+                <AdminCmsPage />
               </ProtectedRoute>
             }
           />
@@ -107,7 +151,33 @@ function AppRoutes() {
               <ProtectedRoute
                 allowedRoles={['moderator', 'administrator', 'super_admin']}
               >
-                <RoleWorkspacePage kind="moderation" />
+                <ModerationPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
+                <AdminOverviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/cms"
+            element={
+              <ProtectedRoute
+                allowedRoles={['content_creator', 'administrator', 'super_admin']}
+              >
+                <AdminCmsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/organizations"
+            element={
+              <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
+                <AdminOrganizationsPage />
               </ProtectedRoute>
             }
           />
@@ -115,7 +185,25 @@ function AppRoutes() {
             path="/admin/verifications"
             element={
               <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
-                <AdminVerificationsPage />
+                <AdminOrganizationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/moderation"
+            element={
+              <ProtectedRoute
+                allowedRoles={['moderator', 'administrator', 'super_admin']}
+              >
+                <ModerationPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
+                <AdminReportsPage />
               </ProtectedRoute>
             }
           />
@@ -124,6 +212,22 @@ function AppRoutes() {
             element={
               <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
                 <AdminUsersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/audit-logs"
+            element={
+              <ProtectedRoute allowedRoles={['administrator', 'super_admin']}>
+                <AdminAuditLogsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <ProtectedRoute allowedRoles={['super_admin']}>
+                <AdminSettingsPage />
               </ProtectedRoute>
             }
           />
@@ -155,7 +259,10 @@ export default function App() {
         <AuthProvider>
           <NotificationProvider>
             <BrowserRouter>
-              <AppRoutes />
+              <SeoProvider>
+                <SeoManager />
+                <AppRoutes />
+              </SeoProvider>
             </BrowserRouter>
           </NotificationProvider>
         </AuthProvider>

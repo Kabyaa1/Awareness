@@ -13,6 +13,7 @@ import {
 } from '../utils/content';
 import { PosterPreviewModal } from '../components/content/PosterPreviewModal';
 import { ShareButton } from '../components/content/ShareButton';
+import { SeoOverrideHead } from '../components/seo/SeoManager';
 import { Button, getButtonClasses } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
@@ -69,6 +70,11 @@ export default function PosterDetailPage() {
   if (!poster) {
     return (
       <div className="portal-container py-16">
+        <SeoOverrideHead
+          title={`${t.content.posterNotFoundTitle} | ${t.meta.siteTitle}`}
+          description={t.content.posterNotFoundBody}
+          robots="noindex, nofollow"
+        />
         <div className="mx-auto max-w-2xl">
           <EmptyState
             kicker={t.notFound.kicker}
@@ -101,6 +107,22 @@ export default function PosterDetailPage() {
 
   return (
     <div className="portal-container py-10 md:py-14">
+      <SeoOverrideHead
+        title={`${poster.title[locale]} | ${t.meta.siteTitle}`}
+        description={poster.description[locale]}
+        canonicalPath={`/posters/${poster.slug}`}
+        imagePath={poster.imagePath}
+        imageAlt={poster.altText[locale]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'CreativeWork',
+          name: poster.title[locale],
+          description: poster.description[locale],
+          encodingFormat: poster.mimeType,
+          datePublished: poster.publishedAt ?? undefined,
+          inLanguage: locale === 'ne' ? 'ne-NP' : 'en-NP',
+        }}
+      />
       <Link
         to="/posters"
         className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-civic-blue hover:text-crimson transition-colors duration-150"

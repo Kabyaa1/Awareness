@@ -1,11 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { ARTICLES_PAGE_SIZE } from '../config/content.ts';
 import {
   canDownloadPoster,
   estimateReadingTime,
   filterPublishedOnly,
   isValidImageSrc,
   paginateItems,
+  resolvePublicAuthorLabel,
   stripHtmlTags,
   validateUploadMetadata,
 } from './content.ts';
@@ -13,6 +15,7 @@ import {
   queryPreviewArticles,
   queryPreviewPosters,
 } from '../services/contentService.ts';
+import { PREVIEW_ARTICLES } from '../data/sampleContent.ts';
 import type { ContentArticleRecord, ContentPosterRecord } from '../types/content.ts';
 
 describe('content utilities', () => {
@@ -121,7 +124,17 @@ describe('content utilities', () => {
     assert.equal(canDownloadPoster({ ...basePoster, imagePath: 'http://insecure/p.jpg' }), false);
   });
 
+  it('strips placeholder "Preview Editorial Desk" author label while keeping real author names', () => {
+    assert.equal(resolvePublicAuthorLabel('Preview Editorial Desk'), null);
+    assert.equal(resolvePublicAuthorLabel('  preview editorial desk  '), null);
+    assert.equal(resolvePublicAuthorLabel('   '), null);
+    assert.equal(resolvePublicAuthorLabel(null), null);
+    assert.equal(resolvePublicAuthorLabel('Suman Adhikari'), 'Suman Adhikari');
+  });
+
   it('clamps pagination bounds and computes navigation flags accurately', () => {
+    assert.equal(ARTICLES_PAGE_SIZE, 9);
+
     const items = ['a', 'b', 'c', 'd', 'e'];
     const p1 = paginateItems(items, 1, 2, 'preview');
     assert.deepEqual(p1.items, ['a', 'b']);
@@ -141,29 +154,80 @@ describe('content utilities', () => {
 });
 
 describe('preview content queries', () => {
-  it('excludes draft articles and supports category, tag, featured, and bilingual search', () => {
-    const all = queryPreviewArticles({ page: 1, pageSize: 12 }, 'en');
+  it('excludes draft articles and serves 50 bilingual sample articles (10 per category) paginated 9 per page', () => {
+    const publishedOnly = filterPublishedOnly(PREVIEW_ARTICLES);
+    assert.equal(publishedOnly.length, 50);
     assert.equal(
-      all.items.some((item: ContentArticleRecord) => item.slug === 'internal-unpublished-draft'),
+      publishedOnly.some((item: ContentArticleRecord) => item.slug === 'internal-unpublished-draft'),
       false,
     );
-    assert.equal(all.totalItems, 4);
+
+    const uniqueSlugs = new Set(publishedOnly.map((item) => item.slug));
+    assert.equal(uniqueSlugs.size, 50);
+    assert.ok(publishedOnly.every((item) => item.isInitialSample === true));
+    assert.ok(
+      publishedOnly.every(
+        (item) =>
+          item.authorName.trim().toLowerCase() !== 'preview editorial desk' &&
+          Boolean(item.translations.en?.title) &&
+          Boolean(item.translations.ne?.title) &&
+          Boolean(item.translations.en?.summary) &&
+          Boolean(item.translations.ne?.summary) &&
+          (item.translations.en?.blocks.length ?? 0) >= 6 &&
+          (item.translations.ne?.blocks.length ?? 0) >= 6,
+      ),
+    );
+
+    const page1 = queryPreviewArticles({ page: 1 }, 'en');
+    assert.equal(page1.pageSize, 9);
+    assert.equal(page1.totalItems, 50);
+    assert.equal(page1.totalPages, 6);
+    assert.equal(page1.items.length, 9);
+    assert.equal(page1.hasPrev, false);
+    assert.equal(page1.hasNext, true);
+
+    const page2 = queryPreviewArticles({ page: 2 }, 'en');
+    assert.equal(page2.items.length, 9);
+    assert.equal(page2.hasPrev, true);
+    assert.equal(page2.hasNext, true);
+
+    const page6 = queryPreviewArticles({ page: 6 }, 'en');
+    assert.equal(page6.items.length, 5);
+    assert.equal(page6.hasPrev, true);
+    assert.equal(page6.hasNext, false);
+
+    const oldestFirst = queryPreviewArticles({ page: 1, sortOrder: 'oldest' }, 'en');
+    assert.notEqual(oldestFirst.items[0].slug, page1.items[0].slug);
+
+    const expectedCategories = [
+      'education-literacy',
+      'womens-rights',
+      'child-rights',
+      'environment-climate',
+      'civic-rights',
+    ];
+    for (const slug of expectedCategories) {
+      const byCategory = queryPreviewArticles({ categorySlug: slug, page: 1 }, 'en');
+      assert.equal(byCategory.totalItems, 10, `Expected 10 published articles in ${slug}`);
+      assert.equal(byCategory.totalPages, 2);
+      assert.equal(byCategory.items.length, 9);
+
+      const catPage2 = queryPreviewArticles({ categorySlug: slug, page: 2 }, 'en');
+      assert.equal(catPage2.items.length, 1);
+    }
 
     const featured = queryPreviewArticles({ featuredOnly: true }, 'en');
     assert.equal(featured.totalItems, 2);
     assert.ok(featured.items.every((item) => item.isFeatured));
 
-    const byCategory = queryPreviewArticles({ categorySlug: 'education-literacy' }, 'en');
-    assert.equal(byCategory.totalItems, 1);
-    assert.equal(byCategory.items[0].slug, 'building-everyday-literacy-at-home');
-
-    const byTag = queryPreviewArticles({ tagSlug: 'climate' }, 'en');
-    assert.equal(byTag.totalItems, 1);
-    assert.equal(byTag.items[0].slug, 'community-climate-and-watershed-care');
+    const byTag = queryPreviewArticles({ tagSlug: 'climate', page: 1 }, 'en');
+    assert.ok(byTag.totalItems >= 5);
 
     const nepaliSearch = queryPreviewArticles({ search: 'साक्षरता' }, 'ne');
-    assert.equal(nepaliSearch.totalItems, 1);
-    assert.equal(nepaliSearch.items[0].slug, 'building-everyday-literacy-at-home');
+    assert.ok(nepaliSearch.totalItems >= 1);
+    assert.ok(
+      nepaliSearch.items.some((item) => item.slug === 'building-everyday-literacy-at-home'),
+    );
   });
 
   it('filters educational posters by category, tag, and bilingual search', () => {

@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom';
 import {
+  BarChart3,
   Building2,
+  ClipboardList,
   FileText,
+  FileWarning,
+  LayoutDashboard,
   MailWarning,
+  Megaphone,
+  Settings,
   ShieldCheck,
   UserCircle2,
   Users,
@@ -25,11 +31,32 @@ export default function DashboardPage() {
 
   const workspaceCards = [
     {
+      to: '/admin',
+      title: t.admin.navOverview,
+      description: t.admin.overviewLead,
+      icon: LayoutDashboard,
+      visible: hasPermission(activeRole, 'canAccessAdminConsole'),
+    },
+    {
       to: '/profile',
       title: t.account.profileNavLabel,
       description: t.account.profileLead,
       icon: UserCircle2,
       visible: hasPermission(activeRole, 'canEditOwnProfile'),
+    },
+    {
+      to: '/impact',
+      title: t.account.impactDashboardNavLabel,
+      description: t.account.impactDashboardLead,
+      icon: BarChart3,
+      visible: hasPermission(activeRole, 'canAccessDashboard'),
+    },
+    {
+      to: '/manage/campaigns',
+      title: t.account.manageCampaignsNavLabel,
+      description: t.account.manageCampaignsLead,
+      icon: Megaphone,
+      visible: hasPermission(activeRole, 'canManageCampaigns'),
     },
     {
       to: '/organization',
@@ -39,25 +66,32 @@ export default function DashboardPage() {
       visible: hasPermission(activeRole, 'canSubmitOrganizationRequest'),
     },
     {
-      to: '/creator',
-      title: t.account.creatorNavLabel,
-      description: t.account.creatorLead,
+      to: hasPermission(activeRole, 'canAccessAdminConsole') ? '/admin/cms' : '/creator',
+      title: t.admin.navCms,
+      description: t.admin.cmsLead,
       icon: FileText,
       visible: hasPermission(activeRole, 'canManageContent'),
     },
     {
-      to: '/moderation',
+      to: hasPermission(activeRole, 'canAccessAdminConsole') ? '/admin/moderation' : '/moderation',
       title: t.account.moderationNavLabel,
       description: t.account.moderationLead,
       icon: ShieldCheck,
       visible: hasPermission(activeRole, 'canModerate'),
     },
     {
-      to: '/admin/verifications',
-      title: t.account.adminVerificationsNavLabel,
-      description: t.account.adminVerificationsLead,
+      to: '/admin/organizations',
+      title: t.admin.navOrganizations,
+      description: t.admin.orgsLead,
       icon: Building2,
       visible: hasPermission(activeRole, 'canManageVerifications'),
+    },
+    {
+      to: '/admin/reports',
+      title: t.account.adminReportsNavLabel,
+      description: t.account.adminReportsLead,
+      icon: FileWarning,
+      visible: hasPermission(activeRole, 'canManageReports'),
     },
     {
       to: '/admin/users',
@@ -65,6 +99,20 @@ export default function DashboardPage() {
       description: t.account.adminUsersLead,
       icon: Users,
       visible: hasPermission(activeRole, 'canManageUsers'),
+    },
+    {
+      to: '/admin/audit-logs',
+      title: t.admin.navAuditLogs,
+      description: t.admin.auditLead,
+      icon: ClipboardList,
+      visible: hasPermission(activeRole, 'canViewAuditLogs'),
+    },
+    {
+      to: '/admin/settings',
+      title: t.admin.navSettings,
+      description: t.admin.settingsLead,
+      icon: Settings,
+      visible: hasPermission(activeRole, 'canManageSettings'),
     },
   ].filter((item) => item.visible);
 

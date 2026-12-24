@@ -24,7 +24,9 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const requestedFrom = (location.state as { from?: string } | null)?.from;
+  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const queryRedirect = new URLSearchParams(location.search).get('redirect');
+  const requestedFrom = stateFrom ?? queryRedirect;
 
   if (!isLoading && isAuthenticated) {
     const safeTarget = requestedFrom

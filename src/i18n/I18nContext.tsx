@@ -9,11 +9,8 @@ import {
 } from 'react';
 import { appEnv } from '../config/env';
 import type { Locale } from '../types/env';
-import {
-  dictionaries,
-  LOCALE_STORAGE_KEY,
-  resolveInitialLocale,
-} from './helpers';
+import { en } from './en';
+import { LOCALE_STORAGE_KEY, resolveInitialLocale } from './helpers';
 import type { TranslationDictionary } from './types';
 
 /** Public context shape provided to bilingual components throughout the app. */
@@ -44,15 +41,29 @@ function persistLocale(locale: Locale): void {
   }
 }
 
-/** Provides synchronized English and Nepali translations and updates html[lang]. */
+/** Provides synchronized English and Nepali translations with code-split Nepali bundle loading. */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() =>
     resolveInitialLocale(readStoredLocale(), appEnv.config.defaultLocale),
   );
+  const [neDictionary, setNeDictionary] = useState<TranslationDictionary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (locale === 'ne' && !neDictionary) {
+      void import('./ne').then((mod) => {
+        if (active) {
+          setNeDictionary(mod.ne);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [locale, neDictionary]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = dictionaries[locale].meta.siteTitle;
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
@@ -68,14 +79,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const activeDictionary = locale === 'ne' && neDictionary ? neDictionary : en;
+
   const value = useMemo<I18nContextValue>(
     () => ({
       locale,
-      t: dictionaries[locale],
+      t: activeDictionary,
       setLocale,
       toggleLocale,
     }),
-    [locale, setLocale, toggleLocale],
+    [locale, activeDictionary, setLocale, toggleLocale],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

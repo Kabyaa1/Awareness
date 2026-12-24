@@ -1,7 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  canGrantChildProtectionClearance,
+  canModifyAccountStatus,
   canModifyUserRole,
+  canVerifyCampaignAttendance,
+  canViewReportCategory,
   getPostLoginRedirect,
   getUserInitials,
   hasPermission,
@@ -16,14 +20,31 @@ import {
 describe('RBAC permissions and anti-escalation guards', () => {
   it('enforces the six-role permission matrix accurately', () => {
     assert.equal(hasPermission('super_admin', 'canManageSuperAdmins'), true);
+    assert.equal(hasPermission('super_admin', 'canManageSettings'), true);
+    assert.equal(hasPermission('super_admin', 'canViewAuditLogs'), true);
     assert.equal(hasPermission('administrator', 'canManageSuperAdmins'), false);
+    assert.equal(hasPermission('administrator', 'canManageSettings'), false);
+    assert.equal(hasPermission('administrator', 'canViewAuditLogs'), true);
     assert.equal(hasPermission('administrator', 'canManageVerifications'), true);
     assert.equal(hasPermission('content_creator', 'canManageContent'), true);
+    assert.equal(hasPermission('content_creator', 'canAccessAdminConsole'), false);
+    assert.equal(hasPermission('content_creator', 'canManageCampaigns'), true);
+    assert.equal(hasPermission('content_creator', 'canVerifyCampaignImpact'), false);
     assert.equal(hasPermission('content_creator', 'canModerate'), false);
     assert.equal(hasPermission('moderator', 'canModerate'), true);
+    assert.equal(hasPermission('moderator', 'canAccessAdminConsole'), false);
+    assert.equal(hasPermission('moderator', 'canManageCampaigns'), false);
     assert.equal(hasPermission('moderator', 'canManageUsers'), false);
     assert.equal(hasPermission('verified_organization', 'canSubmitOrganizationRequest'), true);
+    assert.equal(hasPermission('verified_organization', 'canManageCampaigns'), true);
+    assert.equal(hasPermission('verified_organization', 'canVerifyCampaignImpact'), false);
     assert.equal(hasPermission('registered_citizen', 'canManageContent'), false);
+    assert.equal(hasPermission('registered_citizen', 'canManageCampaigns'), false);
+    assert.equal(hasPermission('administrator', 'canVerifyCampaignImpact'), true);
+    assert.equal(canVerifyCampaignAttendance('administrator', false), true);
+    assert.equal(canVerifyCampaignAttendance('verified_organization', true), true);
+    assert.equal(canVerifyCampaignAttendance('verified_organization', false), false);
+    assert.equal(canVerifyCampaignAttendance('registered_citizen', true), false);
     assert.equal(hasPermission(null, 'canAccessDashboard'), false);
     assert.equal(hasRole('moderator', ['moderator', 'administrator']), true);
     assert.equal(hasRole('registered_citizen', ['administrator']), false);
@@ -45,9 +66,27 @@ describe('RBAC permissions and anti-escalation guards', () => {
     assert.equal(canModifyUserRole('registered_citizen', 'registered_citizen', 'administrator', false), false);
   });
 
+  it('enforces self-suspension blocks and super-admin-only child protection clearances', () => {
+    assert.equal(canModifyAccountStatus('super_admin', 'registered_citizen', true), false);
+    assert.equal(canModifyAccountStatus('administrator', 'administrator', false), false);
+    assert.equal(canModifyAccountStatus('administrator', 'super_admin', false), false);
+    assert.equal(canModifyAccountStatus('administrator', 'registered_citizen', false), true);
+    assert.equal(canModifyAccountStatus('super_admin', 'administrator', false), true);
+    assert.equal(canModifyAccountStatus('moderator', 'registered_citizen', false), false);
+
+    assert.equal(canGrantChildProtectionClearance('super_admin'), true);
+    assert.equal(canGrantChildProtectionClearance('administrator'), false);
+    assert.equal(canGrantChildProtectionClearance('moderator'), false);
+
+    assert.equal(canViewReportCategory('super_admin', false, 'child_protection'), true);
+    assert.equal(canViewReportCategory('administrator', false, 'child_protection'), false);
+    assert.equal(canViewReportCategory('administrator', true, 'child_protection'), true);
+    assert.equal(canViewReportCategory('moderator', true, 'education_issues'), false);
+  });
+
   it('maps role-specific post-login redirects safely', () => {
-    assert.equal(getPostLoginRedirect('super_admin'), '/admin/verifications');
-    assert.equal(getPostLoginRedirect('administrator'), '/admin/verifications');
+    assert.equal(getPostLoginRedirect('super_admin'), '/admin');
+    assert.equal(getPostLoginRedirect('administrator'), '/admin');
     assert.equal(getPostLoginRedirect('content_creator'), '/creator');
     assert.equal(getPostLoginRedirect('moderator'), '/moderation');
     assert.equal(getPostLoginRedirect('verified_organization'), '/organization');
@@ -61,6 +100,8 @@ describe('RBAC permissions and anti-escalation guards', () => {
     assert.equal(sanitizeRedirectPath('//evil.example.org'), '/dashboard');
     assert.equal(sanitizeRedirectPath('javascript:alert(1)'), '/dashboard');
     assert.equal(sanitizeRedirectPath('/\\evil'), '/dashboard');
+    assert.equal(sanitizeRedirectPath('/admin\nSet-Cookie:evil=1'), '/dashboard');
+    assert.equal(sanitizeRedirectPath('/impact?tab=all'), '/impact?tab=all');
   });
 });
 

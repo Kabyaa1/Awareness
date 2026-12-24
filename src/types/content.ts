@@ -1,3 +1,4 @@
+import type { ArticleSortOrder } from '../config/content';
 import type { BilingualText } from './domain';
 import type { Locale } from './env';
 
@@ -43,6 +44,7 @@ export interface ContentArticleRecord {
   publishedAt: string | null;
   translations: Partial<Record<Locale, ArticleTranslation>>;
   isPreviewSample?: boolean;
+  isInitialSample?: boolean;
 }
 
 /** Complete educational poster record with download permission controls. */
@@ -84,6 +86,7 @@ export interface ContentQueryParams {
   tagSlug?: string;
   search?: string;
   featuredOnly?: boolean;
+  sortOrder?: ArticleSortOrder;
   page?: number;
   pageSize?: number;
 }

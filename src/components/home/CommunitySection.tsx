@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
-import { MessageSquare } from 'lucide-react';
+import { ArrowRight, MessageSquare } from 'lucide-react';
+import { findCategoryBySlug } from '../../config/categories';
+import { formatMessage } from '../../i18n/helpers';
 import { useI18n } from '../../i18n/I18nContext';
 import type { PublicHomepageData } from '../../services/publicContent';
+import { formatPublishedDate } from '../../utils/content';
 import { getButtonClasses } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 
-/** Homepage section introducing community guidelines and approved public discussions. */
+/** Homepage section introducing community guidelines and clickable approved public discussions. */
 export function CommunitySection({ data }: { data: PublicHomepageData }) {
   const { locale, t } = useI18n();
 
@@ -63,22 +65,69 @@ export function CommunitySection({ data }: { data: PublicHomepageData }) {
           </div>
 
           <div className="lg:col-span-7">
-            <h3 className="border-b border-border-default pb-2.5 font-display text-xl font-semibold text-ink-primary">
-              {t.home.approvedDiscussionsHeading}
-            </h3>
+            <div className="flex items-baseline justify-between gap-4 border-b border-border-default pb-2.5">
+              <h3 className="font-display text-xl font-semibold text-ink-primary">
+                {t.home.approvedDiscussionsHeading}
+              </h3>
+              <Link
+                to="/community"
+                className="text-xs font-semibold text-civic-blue hover:text-crimson whitespace-nowrap transition-colors duration-150"
+              >
+                {t.home.participateCta}
+              </Link>
+            </div>
             {data.approvedDiscussions.length > 0 ? (
               <div className="mt-5 flex flex-col gap-4">
-                {data.approvedDiscussions.map((thread) => (
-                  <Card key={thread.id}>
-                    <p className="text-xs font-medium text-ink-muted">{thread.topic}</p>
-                    <h4 className="mt-1 font-display text-lg font-semibold text-ink-primary">
-                      {thread.title[locale]}
-                    </h4>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-                      {thread.openingStatement}
-                    </p>
-                  </Card>
-                ))}
+                {data.approvedDiscussions.map((thread) => {
+                  const category = findCategoryBySlug(thread.categorySlug);
+                  const categoryLabel = category
+                    ? t.categories.items[category.id].title
+                    : thread.categorySlug;
+
+                  return (
+                    <article
+                      key={thread.id}
+                      className="group relative rounded-[var(--radius-md)] border border-border-subtle bg-surface p-6 transition-colors duration-150 hover:border-border-strong focus-within:ring-2 focus-within:ring-civic-blue focus-within:ring-offset-2"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                        <span className="font-semibold text-civic-blue">
+                          {categoryLabel}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatPublishedDate(thread.createdAt, locale)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {formatMessage(t.community.commentsCount, {
+                            count: thread.commentCount,
+                          })}
+                        </span>
+                      </div>
+                      <h4 className="mt-2 font-display text-lg font-semibold leading-snug text-ink-primary">
+                        <Link
+                          to={`/discussions/${thread.id}`}
+                          className="transition-colors duration-150 group-hover:text-crimson focus:outline-none after:absolute after:inset-0 after:content-['']"
+                        >
+                          {thread.title}
+                        </Link>
+                      </h4>
+                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">
+                        {thread.body}
+                      </p>
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-subtle pt-3 text-xs text-ink-muted">
+                        <span className="font-medium text-ink-secondary">
+                          {thread.authorName}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-civic-blue transition-colors duration-150 group-hover:text-crimson">
+                          <span>{t.community.openThreadLink}</span>
+                          <ArrowRight
+                            className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="mt-5">

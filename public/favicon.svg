@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Nepal Social Awareness Platform emblem">
+  <rect width="64" height="64" rx="12" fill="#FBFBF9" />
+  <rect x="4" y="4" width="56" height="56" rx="10" stroke="#9E1B32" stroke-width="3" />
+  <path d="M16 44L27 24L35 37L41 29L48 44H16Z" fill="#1D4E89" />
+  <path d="M27 24L31.5 31.5L27.5 34L22.5 31.5L27 24Z" fill="#9E1B32" />
+  <circle cx="45" cy="19" r="4" fill="#9E1B32" />
+</svg>

@@ -129,18 +129,18 @@
   width: 100%;
   max-width: var(--layout-max-width);
   margin-inline: auto;
-  padding-inline: var(--space-4);
+  padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
 }
 
 @media (min-width: 640px) {
   .portal-container {
-    padding-inline: var(--space-6);
+    padding-inline: max(var(--space-6), env(safe-area-inset-left)) max(var(--space-6), env(safe-area-inset-right));
   }
 }
 
 @media (min-width: 1024px) {
   .portal-container {
-    padding-inline: var(--space-8);
+    padding-inline: max(var(--space-8), env(safe-area-inset-left)) max(var(--space-8), env(safe-area-inset-right));
   }
 }
 

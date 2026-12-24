@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { appEnv } from '../config/env';
+import { Info } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import {
   createEmptyHomepageData,
@@ -20,26 +20,19 @@ import { NepalMark } from '../components/ui/NepalMark';
 const HERO_ILLUSTRATION_PATH =
   '/src/assets/images/nepal_civic_horizon_1798089716247.jpg';
 
-/** Renders the complete public-facing homepage connecting all Phase 2 civic sections. */
+/** Renders the complete public-facing homepage synchronized across articles, posters, campaigns, discussions, and impact metrics. */
 export default function HomePage() {
   const { locale, t } = useI18n();
   const [imageFailed, setImageFailed] = useState(false);
-  const [isLoading, setIsLoading] = useState<boolean>(appEnv.isSupabaseConfigured);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [data, setData] = useState<PublicHomepageData>(() =>
-    createEmptyHomepageData(appEnv.isSupabaseConfigured ? 'empty' : 'unconfigured'),
+    createEmptyHomepageData('empty'),
   );
 
   useEffect(() => {
     let active = true;
-    if (!appEnv.isSupabaseConfigured) {
-      setIsLoading(false);
-      return () => {
-        active = false;
-      };
-    }
-
     setIsLoading(true);
-    fetchPublicHomepageData()
+    fetchPublicHomepageData(locale)
       .then((result) => {
         if (active) {
           setData(result);
@@ -59,11 +52,11 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
 
   const handleRetry = () => {
     setIsLoading(true);
-    fetchPublicHomepageData()
+    fetchPublicHomepageData(locale)
       .then(setData)
       .catch(() => setData(createEmptyHomepageData('error')))
       .finally(() => setIsLoading(false));
@@ -107,6 +100,8 @@ export default function HomePage() {
                   <img
                     src={HERO_ILLUSTRATION_PATH}
                     alt={t.home.illustrationAlt}
+                    fetchPriority="high"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImageFailed(true)}
                     className="h-full w-full object-cover"
@@ -125,40 +120,6 @@ export default function HomePage() {
               </figcaption>
             </figure>
           </div>
-        </div>
-      </section>
-
-      {/* Operational status ribbon showing active language, visual theme, and data source. */}
-      <section aria-label="Portal summary" className="border-b border-border-subtle bg-surface-muted">
-        <div className="portal-container py-5">
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-8">
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-medium text-ink-muted">
-                {t.home.utilityLocale}
-              </dt>
-              <dd className="text-sm font-semibold text-ink-primary">
-                {locale === 'en' ? 'English (EN)' : 'नेपाली (NE)'}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-medium text-ink-muted">
-                {t.home.utilityTheme}
-              </dt>
-              <dd className="text-sm font-semibold text-ink-primary">
-                {t.home.utilityThemeValue}
-              </dd>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-medium text-ink-muted">
-                {t.home.utilityBackend}
-              </dt>
-              <dd className="text-sm font-semibold text-civic-blue">
-                {appEnv.isSupabaseConfigured
-                  ? t.home.utilityBackendReady
-                  : t.home.utilityBackendPending}
-              </dd>
-            </div>
-          </dl>
         </div>
       </section>
 
@@ -183,6 +144,19 @@ export default function HomePage() {
         </section>
       ) : (
         <>
+          {data.source === 'preview' ? (
+            <div className="border-b border-border-subtle bg-surface pt-8">
+              <div className="portal-container">
+                <div
+                  role="note"
+                  className="flex items-start gap-3 rounded-[var(--radius-md)] border border-info-border bg-info-soft px-4 py-3 text-sm leading-relaxed text-info"
+                >
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p>{t.home.previewBannerNotice}</p>
+                </div>
+              </div>
+            </div>
+          ) : null}
           <FeaturedContentSection data={data} />
           <CampaignsSection data={data} />
           <CommunitySection data={data} />

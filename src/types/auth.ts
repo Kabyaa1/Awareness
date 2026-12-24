@@ -47,6 +47,7 @@ export interface UserProfileRecord {
   accountStatus: AccountStatus;
   emailVerified: boolean;
   role: PlatformRole;
+  canHandleChildProtection?: boolean;
   createdAt: string;
   updatedAt: string;
 }

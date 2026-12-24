@@ -1,8 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ExternalLink, Menu, X } from 'lucide-react';
+import { ExternalLink, Info, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
+import {
+  DEFAULT_PUBLIC_PLATFORM_SETTINGS,
+  fetchPublicPlatformSettings,
+} from '../services/adminService';
+import type { PublicPlatformSettings } from '../types/admin';
 import { getRuntimeSocialLinks } from '../utils/social';
 import { getButtonClasses } from '../components/ui/Button';
 import { LanguageSwitcher } from '../components/ui/LanguageSwitcher';
@@ -10,11 +15,32 @@ import { NepalMark } from '../components/ui/NepalMark';
 
 /** Shared responsive portal shell providing utility bar, navigation, landmarks, and civic footer. */
 export function MainLayout({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { isAuthenticated, signOut } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [publicSettings, setPublicSettings] = useState<PublicPlatformSettings>(
+    DEFAULT_PUBLIC_PLATFORM_SETTINGS,
+  );
   const socialLinks = getRuntimeSocialLinks();
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicPlatformSettings().then((settings) => {
+      if (active) {
+        setPublicSettings(settings);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const noticeText =
+    locale === 'ne'
+      ? publicSettings.platformNoticeNe.trim() || publicSettings.platformNoticeEn.trim()
+      : publicSettings.platformNoticeEn.trim() || publicSettings.platformNoticeNe.trim();
+  const showPublicNotice = publicSettings.maintenanceBannerEnabled && noticeText.length > 0;
 
   const closeMenu = () => setMenuOpen(false);
   const handleSignOut = async () => {
@@ -135,7 +161,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
                 to="/report"
                 className={getButtonClasses('primary', 'md')}
               >
-                {t.nav.reportIssue}
+                {locale === 'ne' ? t.nav.reportIssue : 'Report an complain'}
               </Link>
             </div>
             <button
@@ -223,6 +249,18 @@ export function MainLayout({ children }: { children: ReactNode }) {
           </nav>
         ) : null}
       </header>
+
+      {showPublicNotice ? (
+        <div
+          role="status"
+          className="border-b border-warning-border bg-warning-soft py-2.5 text-sm text-ink-primary"
+        >
+          <div className="portal-container flex items-start gap-2.5">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+            <p className="font-medium">{noticeText}</p>
+          </div>
+        </div>
+      ) : null}
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
@@ -334,6 +372,22 @@ export function MainLayout({ children }: { children: ReactNode }) {
                     className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-sm text-ink-secondary hover:text-crimson transition-colors duration-150"
                   >
                     {t.nav.campaigns}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/impact"
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-sm text-ink-secondary hover:text-crimson transition-colors duration-150"
+                  >
+                    {t.campaigns.openImpactDashboard}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/donate"
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-sm text-ink-secondary hover:text-crimson transition-colors duration-150"
+                  >
+                    {t.nav.donateDemo}
                   </Link>
                 </li>
                 <li>

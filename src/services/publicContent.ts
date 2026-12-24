@@ -1,20 +1,43 @@
-import { getSupabaseClient } from './supabase/client';
-import type {
-  AwarenessArticle,
-  AwarenessCampaign,
-  CommunityDiscussion,
-  EducationalPoster,
-} from '../types/domain';
+import { canDownloadPoster } from '../utils/content';
+import type { CampaignRecord } from '../types/campaigns';
+import type { DiscussionRecord } from '../types/community';
+import type { ContentArticleRecord, ContentPosterRecord } from '../types/content';
+import type { Locale } from '../types/env';
+import type { BilingualText } from '../types/domain';
+import { listPublicCampaigns } from './campaignService';
+import { listDiscussions } from './communityService';
+import { listPublishedArticles, listPublishedPosters } from './contentService';
 
 /** Discriminated state describing public content fetch readiness without fabricated fallbacks. */
 export type PublicDataStatus = 'unconfigured' | 'empty' | 'ready' | 'error';
 
-/** Public campaign view model including optional verified progress percentage. */
-export interface PublicCampaignItem extends AwarenessCampaign {
+/** Data origin indicator distinguishing live Supabase records from the preview catalog. */
+export type PublicDataSource = 'supabase' | 'preview';
+
+/** Homepage campaign item backed by canonical CampaignRecord with optional verified progress percentage. */
+export interface PublicCampaignSummary {
+  id: string;
+  slug: string;
+  categorySlug: string;
+  region: string;
+  status: CampaignRecord['status'];
+  title: BilingualText;
+  objective: BilingualText;
   verifiedProgressPercent: number | null;
+  registeredParticipants: number;
 }
 
-/** Verified aggregate platform counts returned solely from live backend queries. */
+/** Curated important resource item derived from downloadable posters and key civic workflows. */
+export interface PublicImportantResource {
+  id: string;
+  kind: 'poster' | 'guide';
+  to: string;
+  categoryLabel?: BilingualText;
+  title: BilingualText;
+  description: BilingualText;
+}
+
+/** Verified or synchronized catalog counts shown on the homepage impact band. */
 export interface VerifiedPlatformStats {
   publishedArticles: number | null;
   educationalPosters: number | null;
@@ -22,26 +45,30 @@ export interface VerifiedPlatformStats {
   approvedDiscussions: number | null;
 }
 
-/** Aggregated homepage snapshot fetched safely from published public sources. */
+/** Aggregated homepage snapshot synchronized with the portal's canonical public services. */
 export interface PublicHomepageData {
   status: PublicDataStatus;
-  featuredArticles: AwarenessArticle[];
-  recentArticles: AwarenessArticle[];
-  popularPosters: EducationalPoster[];
-  activeCampaigns: PublicCampaignItem[];
-  approvedDiscussions: CommunityDiscussion[];
+  source: PublicDataSource;
+  featuredArticles: ContentArticleRecord[];
+  recentArticles: ContentArticleRecord[];
+  popularPosters: ContentPosterRecord[];
+  importantResources: PublicImportantResource[];
+  activeCampaigns: PublicCampaignSummary[];
+  approvedDiscussions: DiscussionRecord[];
   stats: VerifiedPlatformStats;
 }
 
-/** Empty baseline returned when Supabase is not yet connected or has no published rows. */
+/** Empty baseline helper preserving strict non-fabricated defaults for error/empty boundaries. */
 export function createEmptyHomepageData(
   status: Exclude<PublicDataStatus, 'ready'>,
 ): PublicHomepageData {
   return {
     status,
+    source: 'preview',
     featuredArticles: [],
     recentArticles: [],
     popularPosters: [],
+    importantResources: [],
     activeCampaigns: [],
     approvedDiscussions: [],
     stats: {
@@ -66,117 +93,159 @@ export function normalizeProgressPercent(value: unknown): number | null {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
-/** Fetches published public homepage data from Supabase only when configured. */
-export async function fetchPublicHomepageData(): Promise<PublicHomepageData> {
-  const client = getSupabaseClient();
-  if (!client) {
-    return createEmptyHomepageData('unconfigured');
+function buildCampaignLocationLabel(campaign: CampaignRecord): string {
+  if (campaign.locationDistrict) {
+    return `${campaign.locationDistrict}, ${campaign.locationProvince}`;
   }
+  return campaign.locationProvince || 'Nepal';
+}
 
+function buildImportantResources(
+  posters: readonly ContentPosterRecord[],
+): PublicImportantResource[] {
+  const downloadablePosters = posters
+    .filter((poster) => canDownloadPoster(poster))
+    .slice(0, 2)
+    .map<PublicImportantResource>((poster) => ({
+      id: `res-poster-${poster.id}`,
+      kind: 'poster',
+      to: `/posters/${poster.slug}`,
+      title: poster.title,
+      description: poster.description,
+    }));
+
+  const civicGuides: PublicImportantResource[] = [
+    {
+      id: 'res-guide-report',
+      kind: 'guide',
+      to: '/report',
+      title: {
+        en: 'Anonymous Public Issue Reporting',
+        ne: 'गोप्य सार्वजनिक समस्या उजुरी सेवा',
+      },
+      description: {
+        en: 'Submit confidential civic, safety, or child-protection concerns without creating an account and track your case via reference code.',
+        ne: 'खाता नखोली नै गोप्य रूपमा नागरिक, सुरक्षा वा बाल संरक्षणसम्बन्धी उजुरी दर्ता गरी सन्दर्भ कोडमार्फत स्थिति जाँच गर्नुहोस्।',
+      },
+    },
+    {
+      id: 'res-guide-impact',
+      kind: 'guide',
+      to: '/impact',
+      title: {
+        en: 'Campaign Impact & Transparency Ledger',
+        ne: 'अभियान प्रभाव र पारदर्शिता विवरण',
+      },
+      description: {
+        en: 'Inspect recorded campaign activities, verified attendance, and province-level participation metrics across Nepal.',
+        ne: 'नेपालभरका अभियान गतिविधि, प्रमाणित उपस्थिति र प्रदेशअनुसारको सहभागिता विवरण हेर्नुहोस्।',
+      },
+    },
+  ];
+
+  return [...downloadablePosters, ...civicGuides].slice(0, 4);
+}
+
+/**
+ * Fetches synchronized homepage data via the canonical Articles, Posters, Campaigns,
+ * and Discussions services so `/` matches dedicated directory routes in both live and preview modes.
+ */
+export async function fetchPublicHomepageData(
+  locale: Locale = 'en',
+): Promise<PublicHomepageData> {
   try {
-    const [articlesRes, postersRes, campaignsRes, discussionsRes] = await Promise.all([
-      client
-        .from('articles')
-        .select('id, slug, title, summary, body_markdown, category, author_id, status, published_at, created_at, updated_at')
-        .eq('status', 'published')
-        .order('published_at', { ascending: false })
-        .limit(6),
-      client
-        .from('posters')
-        .select('id, title, description, category, storage_path, mime_type, aspect_ratio, locale, created_at')
-        .order('created_at', { ascending: false })
-        .limit(4),
-      client
-        .from('campaigns')
-        .select('id, slug, title, objective, region, starts_on, ends_on, status, verified_progress_percent')
-        .eq('status', 'active')
-        .order('starts_on', { ascending: false })
-        .limit(3),
-      client
-        .from('discussions')
-        .select('id, topic, title, opening_statement, author_id, is_locked, reply_count, created_at, updated_at')
-        .eq('is_approved', true)
-        .order('updated_at', { ascending: false })
-        .limit(3),
-    ]);
+    const [featuredRes, recentRes, postersRes, campaignsRes, discussionsRes] =
+      await Promise.all([
+        listPublishedArticles(
+          { featuredOnly: true, page: 1, pageSize: 2, sortOrder: 'newest' },
+          locale,
+        ),
+        listPublishedArticles(
+          { page: 1, pageSize: 8, sortOrder: 'newest' },
+          locale,
+        ),
+        listPublishedPosters({ page: 1, pageSize: 4 }),
+        listPublicCampaigns({ page: 1, pageSize: 12 }, locale),
+        listDiscussions({ sort: 'recent', page: 1, pageSize: 3 }),
+      ]);
 
-    const allFailed =
-      Boolean(articlesRes.error) &&
-      Boolean(postersRes.error) &&
-      Boolean(campaignsRes.error) &&
-      Boolean(discussionsRes.error);
-    if (allFailed) {
-      return createEmptyHomepageData('empty');
-    }
+    const featuredArticles =
+      featuredRes.items.length > 0
+        ? featuredRes.items.slice(0, 2)
+        : recentRes.items.slice(0, 2);
+    const featuredIds = new Set(featuredArticles.map((item) => item.id));
+    const recentArticles = recentRes.items
+      .filter((item) => !featuredIds.has(item.id))
+      .slice(0, 4);
 
-    const mappedArticles: AwarenessArticle[] = (articlesRes.data ?? []).map((row) => ({
-      id: String(row.id),
-      slug: String(row.slug),
-      title: row.title,
-      summary: row.summary,
-      bodyMarkdown: row.body_markdown,
-      category: String(row.category ?? ''),
-      authorId: String(row.author_id ?? ''),
-      status: 'published',
-      publishedAt: row.published_at ?? null,
-      createdAt: String(row.created_at ?? ''),
-      updatedAt: String(row.updated_at ?? ''),
+    const popularPosters = postersRes.items.slice(0, 4);
+
+    const activeAndUpcoming = campaignsRes.items.filter(
+      (c) => c.status === 'active' || c.status === 'upcoming',
+    );
+    const orderedCampaigns = [...activeAndUpcoming].sort((a, b) => {
+      if (a.status === b.status) {
+        return b.startDate.localeCompare(a.startDate);
+      }
+      return a.status === 'active' ? -1 : 1;
+    });
+    const displayCampaigns =
+      orderedCampaigns.length > 0
+        ? orderedCampaigns.slice(0, 3)
+        : campaignsRes.items.slice(0, 3);
+
+    const activeCampaigns: PublicCampaignSummary[] = displayCampaigns.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      categorySlug: c.categorySlug,
+      region: buildCampaignLocationLabel(c),
+      status: c.status,
+      title: {
+        en: c.translations.en?.title ?? c.translations.ne?.title ?? c.slug,
+        ne: c.translations.ne?.title ?? c.translations.en?.title ?? c.slug,
+      },
+      objective: {
+        en: c.translations.en?.description ?? c.translations.ne?.description ?? '',
+        ne: c.translations.ne?.description ?? c.translations.en?.description ?? '',
+      },
+      verifiedProgressPercent: normalizeProgressPercent(
+        c.impactSummary.activityCompletionPercent,
+      ),
+      registeredParticipants: c.impactSummary.registeredParticipants,
     }));
 
-    const mappedPosters: EducationalPoster[] = (postersRes.data ?? []).map((row) => ({
-      id: String(row.id),
-      title: row.title,
-      description: row.description,
-      category: String(row.category ?? ''),
-      storagePath: String(row.storage_path ?? ''),
-      mimeType: String(row.mime_type ?? ''),
-      aspectRatio: String(row.aspect_ratio ?? '3:4'),
-      locale: row.locale ?? 'bilingual',
-      createdAt: String(row.created_at ?? ''),
-    }));
-
-    const mappedCampaigns: PublicCampaignItem[] = (campaignsRes.data ?? []).map((row) => ({
-      id: String(row.id),
-      slug: String(row.slug),
-      title: row.title,
-      objective: row.objective,
-      region: String(row.region ?? ''),
-      startsOn: String(row.starts_on ?? ''),
-      endsOn: row.ends_on ?? null,
-      status: 'active',
-      verifiedProgressPercent: normalizeProgressPercent(row.verified_progress_percent),
-    }));
-
-    const mappedDiscussions: CommunityDiscussion[] = (discussionsRes.data ?? []).map((row) => ({
-      id: String(row.id),
-      topic: String(row.topic ?? ''),
-      title: row.title,
-      openingStatement: String(row.opening_statement ?? ''),
-      authorId: String(row.author_id ?? ''),
-      isLocked: Boolean(row.is_locked),
-      replyCount: isVerifiedMetric(row.reply_count) ? row.reply_count : 0,
-      createdAt: String(row.created_at ?? ''),
-      updatedAt: String(row.updated_at ?? ''),
-    }));
+    const approvedDiscussions = discussionsRes.items.slice(0, 3);
+    const importantResources = buildImportantResources(popularPosters);
 
     const hasAnyContent =
-      mappedArticles.length > 0 ||
-      mappedPosters.length > 0 ||
-      mappedCampaigns.length > 0 ||
-      mappedDiscussions.length > 0;
+      featuredArticles.length > 0 ||
+      recentArticles.length > 0 ||
+      popularPosters.length > 0 ||
+      activeCampaigns.length > 0 ||
+      approvedDiscussions.length > 0;
+
+    const source: PublicDataSource =
+      recentRes.source === 'supabase' ||
+      postersRes.source === 'supabase' ||
+      campaignsRes.source === 'supabase' ||
+      discussionsRes.source === 'supabase'
+        ? 'supabase'
+        : 'preview';
 
     return {
       status: hasAnyContent ? 'ready' : 'empty',
-      featuredArticles: mappedArticles.slice(0, 2),
-      recentArticles: mappedArticles.slice(2, 6),
-      popularPosters: mappedPosters,
-      activeCampaigns: mappedCampaigns,
-      approvedDiscussions: mappedDiscussions,
+      source,
+      featuredArticles,
+      recentArticles,
+      popularPosters,
+      importantResources,
+      activeCampaigns,
+      approvedDiscussions,
       stats: {
-        publishedArticles: articlesRes.error ? null : mappedArticles.length,
-        educationalPosters: postersRes.error ? null : mappedPosters.length,
-        activeCampaigns: campaignsRes.error ? null : mappedCampaigns.length,
-        approvedDiscussions: discussionsRes.error ? null : mappedDiscussions.length,
+        publishedArticles: recentRes.totalItems,
+        educationalPosters: postersRes.totalItems,
+        activeCampaigns: activeAndUpcoming.length,
+        approvedDiscussions: discussionsRes.totalItems,
       },
     };
   } catch {
