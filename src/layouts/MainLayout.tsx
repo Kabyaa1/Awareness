@@ -152,6 +152,9 @@ export function MainLayout({ children }: { children: ReactNode }) {
             <NavLink to="/community" className="portal-nav-link">
               {t.nav.community}
             </NavLink>
+            <NavLink to="/donate" className="portal-nav-link">
+              {t.nav.donate}
+            </NavLink>
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -197,6 +200,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
                 { to: '/posters', label: t.nav.posters },
                 { to: '/campaigns', label: t.nav.campaigns },
                 { to: '/community', label: t.nav.community },
+                { to: '/donate', label: t.nav.donate },
                 { to: '/design-system', label: t.nav.designSystem },
                 { to: '/status', label: t.nav.environment },
               ].map((link) => (
@@ -387,7 +391,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
                     to="/donate"
                     className="inline-flex min-h-[44px] sm:min-h-[36px] items-center text-sm text-ink-secondary hover:text-crimson transition-colors duration-150"
                   >
-                    {t.nav.donateDemo}
+                    {t.nav.donate}
                   </Link>
                 </li>
                 <li>

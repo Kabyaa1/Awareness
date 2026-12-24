@@ -22,7 +22,7 @@ export interface TranslationDictionary {
     articles: string;
     posters: string;
     campaigns: string;
-    donateDemo: string;
+    donate: string;
     community: string;
     reportIssue: string;
     loginRegister: string;
@@ -1204,9 +1204,7 @@ export interface TranslationDictionary {
   donation: {
     pageTitle: string;
     pageLead: string;
-    demoBannerText: string;
-    demoBadge: string;
-    sessionOnlyNotice: string;
+    badgeLabel: string;
     campaignSectionHeading: string;
     campaignSelectLabel: string;
     campaignSelectHelper: string;
@@ -1221,23 +1219,24 @@ export interface TranslationDictionary {
     noteLabel: string;
     notePlaceholder: string;
     noteHelper: string;
-    noCredentialsNotice: string;
+    pledgeTrustNotice: string;
     summaryHeading: string;
     summaryCampaignLabel: string;
     summaryAmountLabel: string;
     summaryStatusLabel: string;
     summaryStatusValue: string;
-    summaryImpactIsolationNote: string;
+    summaryAllocationNote: string;
     confirmButton: string;
     receiptHeading: string;
     receiptLead: string;
-    receiptDemoStamp: string;
+    receiptVerifiedStamp: string;
+    receiptConfirmedBadge: string;
     receiptReferenceLabel: string;
     receiptTimestampLabel: string;
     receiptAmountLabel: string;
     receiptCampaignLabel: string;
     receiptNoteLabel: string;
-    simulateAnotherButton: string;
+    donateAgainButton: string;
     returnCampaignsButton: string;
     sessionHistoryHeading: string;
     sessionHistoryLead: string;

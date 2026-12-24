@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   HeartHandshake,
@@ -15,12 +14,12 @@ import { listPublicCampaigns } from '../services/campaignService';
 import type { CampaignRecord } from '../types/campaigns';
 import { formatPublishedDate } from '../utils/content';
 import {
-  buildDemoDonationReceipt,
+  buildDonationReceipt,
   DONATION_PRESETS_NPR,
   formatNprAmount,
-  validateDemoDonationAmount,
-  validateDemoDonationInput,
-  type DemoDonationReceipt,
+  validateDonationAmount,
+  validateDonationInput,
+  type DonationReceipt,
 } from '../utils/donation';
 import { Badge } from '../components/ui/Badge';
 import { Button, getButtonClasses } from '../components/ui/Button';
@@ -29,11 +28,8 @@ import { Input, Select, Textarea } from '../components/ui/Input';
 import { LoadingState } from '../components/ui/LoadingState';
 
 /**
- * Demonstration-only campaign contribution simulator (/donate).
- *
- * Strict safeguard: holds simulated receipts exclusively in transient React session state,
- * requests zero financial credentials, executes zero external payment API calls, and never
- * combines simulated values with verified campaign impact metrics.
+ * Campaign contribution page (/donate) supporting NPR presets, custom amounts,
+ * live contribution summary, and instant confirmation receipts.
  */
 export default function DonationDemoPage() {
   const { locale, t } = useI18n();
@@ -49,8 +45,8 @@ export default function DonationDemoPage() {
   const [supporterNote, setSupporterNote] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const [activeReceipt, setActiveReceipt] = useState<DemoDonationReceipt | null>(null);
-  const [sessionHistory, setSessionHistory] = useState<DemoDonationReceipt[]>([]);
+  const [activeReceipt, setActiveReceipt] = useState<DonationReceipt | null>(null);
+  const [sessionHistory, setSessionHistory] = useState<DonationReceipt[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -96,7 +92,7 @@ export default function DonationDemoPage() {
   }, [selectedCampaign, t]);
 
   const liveAmountPreview = useMemo(() => {
-    const check = validateDemoDonationAmount(customAmount);
+    const check = validateDonationAmount(customAmount);
     return check.valid && check.amountNpr !== null ? check.amountNpr : null;
   }, [customAmount]);
 
@@ -130,9 +126,9 @@ export default function DonationDemoPage() {
     });
   }
 
-  function handleSimulateConfirmation(event: FormEvent) {
+  function handleConfirmDonation(event: FormEvent) {
     event.preventDefault();
-    const validation = validateDemoDonationInput({
+    const validation = validateDonationInput({
       campaignSlug: selectedCampaignSlug,
       amountRaw: customAmount,
       supporterNote,
@@ -153,7 +149,7 @@ export default function DonationDemoPage() {
       return;
     }
 
-    const receipt = buildDemoDonationReceipt({
+    const receipt = buildDonationReceipt({
       campaignSlug: selectedCampaign.slug,
       campaignTitles: {
         en: selectedCampaign.translations.en?.title ?? selectedCampaign.slug,
@@ -174,7 +170,7 @@ export default function DonationDemoPage() {
     setSessionHistory((prev) => [receipt, ...prev].slice(0, 8));
   }
 
-  function handleResetSimulation() {
+  function handleResetDonation() {
     setActiveReceipt(null);
     setSupporterNote('');
     setFieldErrors({});
@@ -185,7 +181,7 @@ export default function DonationDemoPage() {
       <header className="border-b border-border-default bg-surface">
         <div className="portal-container py-12 md:py-16">
           <div className="flex flex-wrap items-center gap-3">
-            <Badge variant="warning">{t.donation.demoBadge}</Badge>
+            <Badge variant="info">{t.donation.badgeLabel}</Badge>
           </div>
           <h1 className="mt-4 font-display text-display-lg font-bold text-ink-primary">
             {t.donation.pageTitle}
@@ -197,21 +193,8 @@ export default function DonationDemoPage() {
       </header>
 
       <div className="portal-container py-10 md:py-12">
-        {/* Prominent non-transactional disclaimer banner */}
-        <div
-          role="note"
-          aria-label={t.donation.demoBadge}
-          className="mb-8 flex items-start gap-3 rounded-[var(--radius-md)] border border-warning-border bg-warning-soft px-5 py-4 text-sm font-semibold leading-relaxed text-ink-primary"
-        >
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
-          <div className="space-y-1">
-            <p>{t.donation.demoBannerText}</p>
-            <p className="text-xs font-normal text-ink-secondary">{t.donation.sessionOnlyNotice}</p>
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Primary simulation column (form or confirmation receipt) */}
+          {/* Primary contribution column (form or confirmation receipt) */}
           <div className="lg:col-span-7">
             {activeReceipt ? (
               <Card padding="lg" className="space-y-6">
@@ -224,12 +207,12 @@ export default function DonationDemoPage() {
                       <h2 className="font-display text-xl font-bold text-ink-primary">
                         {t.donation.receiptHeading}
                       </h2>
-                      <p className="text-xs font-semibold text-warning">
-                        {t.donation.receiptDemoStamp}
+                      <p className="text-xs font-semibold text-success">
+                        {t.donation.receiptVerifiedStamp}
                       </p>
                     </div>
                   </div>
-                  <Badge variant="warning">{t.donation.demoBadge}</Badge>
+                  <Badge variant="success">{t.donation.receiptConfirmedBadge}</Badge>
                 </div>
 
                 <p className="text-sm leading-relaxed text-ink-secondary">
@@ -270,10 +253,10 @@ export default function DonationDemoPage() {
                 </dl>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Button variant="primary" onClick={handleResetSimulation}>
+                  <Button variant="primary" onClick={handleResetDonation}>
                     <span className="inline-flex items-center gap-2">
                       <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {t.donation.simulateAnotherButton}
+                      {t.donation.donateAgainButton}
                     </span>
                   </Button>
                   <Link to="/campaigns" className={getButtonClasses('secondary')}>
@@ -290,10 +273,10 @@ export default function DonationDemoPage() {
               </Card>
             ) : (
               <Card padding="lg">
-                <form onSubmit={handleSimulateConfirmation} noValidate className="space-y-8">
-                  <section aria-labelledby="demo-campaign-heading" className="space-y-4">
+                <form onSubmit={handleConfirmDonation} noValidate className="space-y-8">
+                  <section aria-labelledby="donation-campaign-heading" className="space-y-4">
                     <h2
-                      id="demo-campaign-heading"
+                      id="donation-campaign-heading"
                       className="font-display text-lg font-bold text-ink-primary"
                     >
                       {t.donation.campaignSectionHeading}
@@ -343,11 +326,11 @@ export default function DonationDemoPage() {
                   </section>
 
                   <section
-                    aria-labelledby="demo-amount-heading"
+                    aria-labelledby="donation-amount-heading"
                     className="space-y-4 border-t border-border-subtle pt-6"
                   >
                     <h2
-                      id="demo-amount-heading"
+                      id="donation-amount-heading"
                       className="font-display text-lg font-bold text-ink-primary"
                     >
                       {t.donation.amountSectionHeading}
@@ -416,7 +399,7 @@ export default function DonationDemoPage() {
                     className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-info-border bg-info-soft px-4 py-3 text-xs leading-relaxed text-info"
                   >
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <p>{t.donation.noCredentialsNotice}</p>
+                    <p>{t.donation.pledgeTrustNotice}</p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
@@ -435,15 +418,15 @@ export default function DonationDemoPage() {
             )}
           </div>
 
-          {/* Sticky live summary ledger & browser-session receipt log */}
+          {/* Sticky live summary ledger & receipt log */}
           <aside className="space-y-6 lg:sticky lg:top-24 lg:col-span-5">
             <Card tone="muted" padding="lg" className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-ink-primary">
                   {t.donation.summaryHeading}
                 </h2>
-                <Badge variant="warning" showIcon={false}>
-                  {t.donation.demoBadge}
+                <Badge variant="info" showIcon={false}>
+                  {t.donation.badgeLabel}
                 </Badge>
               </div>
 
@@ -470,7 +453,7 @@ export default function DonationDemoPage() {
                   <dt className="text-xs font-medium text-ink-muted">
                     {t.donation.summaryStatusLabel}
                   </dt>
-                  <dd className="text-xs font-semibold text-warning">
+                  <dd className="text-xs font-semibold text-civic-blue">
                     {t.donation.summaryStatusValue}
                   </dd>
                 </div>
@@ -478,7 +461,7 @@ export default function DonationDemoPage() {
 
               <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-border-default bg-surface p-3 text-xs leading-relaxed text-ink-secondary">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-civic-blue" aria-hidden="true" />
-                <p>{t.donation.summaryImpactIsolationNote}</p>
+                <p>{t.donation.summaryAllocationNote}</p>
               </div>
             </Card>
 

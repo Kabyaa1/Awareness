@@ -1,77 +1,77 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildDemoDonationReceipt,
+  buildDonationReceipt,
   DONATION_PRESETS_NPR,
   formatNprAmount,
-  generateDemoReference,
-  MAX_DEMO_DONATION_NPR,
-  MIN_DEMO_DONATION_NPR,
-  validateDemoDonationAmount,
-  validateDemoDonationInput,
+  generateDonationReference,
+  MAX_DONATION_NPR,
+  MIN_DONATION_NPR,
+  validateDonationAmount,
+  validateDonationInput,
 } from './donation.ts';
 
-describe('demonstration-only donation utilities', () => {
+describe('campaign donation utilities', () => {
   it('exposes the exact agreed NPR preset amounts', () => {
     assert.deepEqual(DONATION_PRESETS_NPR, [250, 500, 1000, 2500, 5000]);
   });
 
   it('validates custom NPR amounts cleanly across bounds and invalid inputs', () => {
-    assert.deepEqual(validateDemoDonationAmount(''), {
+    assert.deepEqual(validateDonationAmount(''), {
       valid: false,
       amountNpr: null,
       errorCode: 'amountRequired',
     });
-    assert.deepEqual(validateDemoDonationAmount('0'), {
+    assert.deepEqual(validateDonationAmount('0'), {
       valid: false,
       amountNpr: null,
       errorCode: 'belowMinimum',
     });
-    assert.deepEqual(validateDemoDonationAmount(String(MIN_DEMO_DONATION_NPR - 1)), {
+    assert.deepEqual(validateDonationAmount(String(MIN_DONATION_NPR - 1)), {
       valid: false,
       amountNpr: null,
       errorCode: 'belowMinimum',
     });
-    assert.deepEqual(validateDemoDonationAmount(String(MAX_DEMO_DONATION_NPR + 1)), {
+    assert.deepEqual(validateDonationAmount(String(MAX_DONATION_NPR + 1)), {
       valid: false,
       amountNpr: null,
       errorCode: 'aboveMaximum',
     });
-    assert.deepEqual(validateDemoDonationAmount('-500'), {
+    assert.deepEqual(validateDonationAmount('-500'), {
       valid: false,
       amountNpr: null,
       errorCode: 'invalidNumber',
     });
-    assert.deepEqual(validateDemoDonationAmount('500.75'), {
+    assert.deepEqual(validateDonationAmount('500.75'), {
       valid: false,
       amountNpr: null,
       errorCode: 'wholeNprRequired',
     });
-    assert.deepEqual(validateDemoDonationAmount('abc'), {
+    assert.deepEqual(validateDonationAmount('abc'), {
       valid: false,
       amountNpr: null,
       errorCode: 'invalidNumber',
     });
 
-    assert.deepEqual(validateDemoDonationAmount('1,500'), {
+    assert.deepEqual(validateDonationAmount('1,500'), {
       valid: true,
       amountNpr: 1500,
     });
-    assert.deepEqual(validateDemoDonationAmount(2500), {
+    assert.deepEqual(validateDonationAmount(2500), {
       valid: true,
       amountNpr: 2500,
     });
   });
 
-  it('validates full simulation input including campaign selection and optional note length', () => {
-    const missingCampaign = validateDemoDonationInput({
+  it('validates full donation input including campaign selection and optional note length', () => {
+    const missingCampaign = validateDonationInput({
       campaignSlug: '   ',
       amountRaw: '500',
     });
     assert.equal(missingCampaign.valid, false);
     assert.equal(missingCampaign.fieldErrors.campaign, 'campaignRequired');
 
-    const longNote = validateDemoDonationInput({
+    const longNote = validateDonationInput({
       campaignSlug: 'bagmati-reading-2026',
       amountRaw: '1000',
       supporterNote: 'x'.repeat(241),
@@ -79,7 +79,7 @@ describe('demonstration-only donation utilities', () => {
     assert.equal(longNote.valid, false);
     assert.equal(longNote.fieldErrors.supporterNote, 'noteTooLong');
 
-    const validResult = validateDemoDonationInput({
+    const validResult = validateDonationInput({
       campaignSlug: 'bagmati-reading-2026',
       amountRaw: '1000',
       supporterNote: 'Best wishes for local reading corners',
@@ -89,14 +89,14 @@ describe('demonstration-only donation utilities', () => {
     assert.deepEqual(validResult.fieldErrors, {});
   });
 
-  it('generates fictional DEMO-prefixed references and clearly stamped session receipts', () => {
-    const refA = generateDemoReference();
-    const refB = generateDemoReference();
-    assert.match(refA, /^DEMO-NSAP-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-    assert.match(refB, /^DEMO-NSAP-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  it('generates NSAP-DON prefixed references and formatted confirmation receipts', () => {
+    const refA = generateDonationReference();
+    const refB = generateDonationReference();
+    assert.match(refA, /^NSAP-DON-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    assert.match(refB, /^NSAP-DON-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
     assert.notEqual(refA, refB);
 
-    const receipt = buildDemoDonationReceipt({
+    const receipt = buildDonationReceipt({
       campaignSlug: 'safe-schools-2026',
       campaignTitles: {
         en: 'Safe Schools Campaign',
@@ -108,8 +108,7 @@ describe('demonstration-only donation utilities', () => {
       supporterNote: '  Supporting student libraries  ',
     });
 
-    assert.equal(receipt.isDemo, true);
-    assert.ok(receipt.referenceId.startsWith('DEMO-'));
+    assert.ok(receipt.referenceId.startsWith('NSAP-DON-'));
     assert.equal(receipt.campaignTitles.en, 'Safe Schools Campaign');
     assert.equal(receipt.campaignTitles.ne, 'सुरक्षित विद्यालय अभियान');
     assert.equal(receipt.amountNpr, 1000);

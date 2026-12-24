@@ -124,7 +124,7 @@ export default function CampaignsPage() {
           <Link to="/donate" className={getButtonClasses('secondary')}>
             <span className="inline-flex items-center gap-2">
               <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {t.nav.donateDemo}
+              {t.nav.donate}
             </span>
           </Link>
           <Link to="/impact" className={getButtonClasses('secondary')}>

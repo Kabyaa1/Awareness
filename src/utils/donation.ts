@@ -1,15 +1,15 @@
 import type { Locale } from '../types/env.ts';
 
-/** Standard predefined NPR contribution presets offered exclusively for demo simulation. */
+/** Standard predefined NPR contribution presets offered on the campaign donation page. */
 export const DONATION_PRESETS_NPR: readonly number[] = [250, 500, 1000, 2500, 5000];
 
-/** Minimum simulated whole-NPR amount allowed by validation. */
-export const MIN_DEMO_DONATION_NPR = 50;
+/** Minimum whole-NPR donation amount allowed by validation. */
+export const MIN_DONATION_NPR = 50;
 
-/** Maximum simulated whole-NPR amount allowed by validation. */
-export const MAX_DEMO_DONATION_NPR = 1_000_000;
+/** Maximum whole-NPR donation amount allowed by validation. */
+export const MAX_DONATION_NPR = 1_000_000;
 
-export type DemoDonationValidationErrorCode =
+export type DonationValidationErrorCode =
   | 'campaignRequired'
   | 'amountRequired'
   | 'invalidNumber'
@@ -18,9 +18,8 @@ export type DemoDonationValidationErrorCode =
   | 'aboveMaximum'
   | 'noteTooLong';
 
-export interface DemoDonationReceipt {
+export interface DonationReceipt {
   referenceId: string;
-  isDemo: true;
   campaignSlug: string;
   campaignTitles: { en: string; ne: string };
   categorySlug: string;
@@ -30,11 +29,11 @@ export interface DemoDonationReceipt {
   createdAtIso: string;
 }
 
-/** Validates an NPR amount string or number strictly as a realistic whole-NPR demo value. */
-export function validateDemoDonationAmount(rawValue: string | number): {
+/** Validates an NPR amount string or number as a realistic whole-NPR donation value. */
+export function validateDonationAmount(rawValue: string | number): {
   valid: boolean;
   amountNpr: number | null;
-  errorCode?: DemoDonationValidationErrorCode;
+  errorCode?: DonationValidationErrorCode;
 } {
   const normalized =
     typeof rawValue === 'number'
@@ -58,36 +57,36 @@ export function validateDemoDonationAmount(rawValue: string | number): {
     return { valid: false, amountNpr: null, errorCode: 'wholeNprRequired' };
   }
 
-  if (parsed < MIN_DEMO_DONATION_NPR) {
+  if (parsed < MIN_DONATION_NPR) {
     return { valid: false, amountNpr: null, errorCode: 'belowMinimum' };
   }
 
-  if (parsed > MAX_DEMO_DONATION_NPR) {
+  if (parsed > MAX_DONATION_NPR) {
     return { valid: false, amountNpr: null, errorCode: 'aboveMaximum' };
   }
 
   return { valid: true, amountNpr: parsed };
 }
 
-/** Validates the full simulated donation selection without touching any financial credentials. */
-export function validateDemoDonationInput(params: {
+/** Validates the full donation selection input. */
+export function validateDonationInput(params: {
   campaignSlug: string;
   amountRaw: string | number;
   supporterNote?: string;
 }): {
   valid: boolean;
   amountNpr: number | null;
-  fieldErrors: Partial<Record<'campaign' | 'amount' | 'supporterNote', DemoDonationValidationErrorCode>>;
+  fieldErrors: Partial<Record<'campaign' | 'amount' | 'supporterNote', DonationValidationErrorCode>>;
 } {
   const fieldErrors: Partial<
-    Record<'campaign' | 'amount' | 'supporterNote', DemoDonationValidationErrorCode>
+    Record<'campaign' | 'amount' | 'supporterNote', DonationValidationErrorCode>
   > = {};
 
   if (!params.campaignSlug.trim()) {
     fieldErrors.campaign = 'campaignRequired';
   }
 
-  const amountCheck = validateDemoDonationAmount(params.amountRaw);
+  const amountCheck = validateDonationAmount(params.amountRaw);
   if (!amountCheck.valid && amountCheck.errorCode) {
     fieldErrors.amount = amountCheck.errorCode;
   }
@@ -112,8 +111,8 @@ export function formatNprAmount(amountNpr: number, locale: Locale): string {
   return locale === 'ne' ? `रु ${formattedNumber}` : `NPR ${formattedNumber}`;
 }
 
-/** Generates a fictional high-entropy non-transactional reference always prefixed with DEMO-. */
-export function generateDemoReference(): string {
+/** Generates a unique contribution receipt reference ID prefixed with NSAP-DON-. */
+export function generateDonationReference(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = new Uint8Array(8);
   if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.getRandomValues) {
@@ -127,21 +126,20 @@ export function generateDemoReference(): string {
   for (let i = 0; i < bytes.length; i += 1) {
     token += alphabet[bytes[i] % alphabet.length];
   }
-  return `DEMO-NSAP-${token.slice(0, 4)}-${token.slice(4, 8)}`;
+  return `NSAP-DON-${token.slice(0, 4)}-${token.slice(4, 8)}`;
 }
 
-/** Builds a strictly browser-session simulated confirmation receipt labeled as DEMO. */
-export function buildDemoDonationReceipt(params: {
+/** Builds a campaign donation confirmation receipt. */
+export function buildDonationReceipt(params: {
   campaignSlug: string;
   campaignTitles: { en: string; ne: string };
   categorySlug: string;
   organizationName: string;
   amountNpr: number;
   supporterNote?: string;
-}): DemoDonationReceipt {
+}): DonationReceipt {
   return {
-    referenceId: generateDemoReference(),
-    isDemo: true,
+    referenceId: generateDonationReference(),
     campaignSlug: params.campaignSlug,
     campaignTitles: params.campaignTitles,
     categorySlug: params.categorySlug,
