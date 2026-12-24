@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+/* Map centralized CSS tokens into Tailwind CSS v4 utilities without adding gradients. */
+@theme inline {
+  --color-crimson: var(--color-crimson);
+  --color-crimson-hover: var(--color-crimson-hover);
+  --color-crimson-soft: var(--color-crimson-soft);
+  --color-crimson-border: var(--color-crimson-border);
+
+  --color-civic-blue: var(--color-civic-blue);
+  --color-civic-blue-hover: var(--color-civic-blue-hover);
+  --color-civic-blue-soft: var(--color-civic-blue-soft);
+  --color-civic-blue-border: var(--color-civic-blue-border);
+
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-surface-subtle: var(--color-surface-subtle);
+
+  --color-ink-primary: var(--color-ink-primary);
+  --color-ink-secondary: var(--color-ink-secondary);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-ink-inverse: var(--color-ink-inverse);
+
+  --color-border-subtle: var(--color-border-subtle);
+  --color-border-default: var(--color-border-default);
+  --color-border-strong: var(--color-border-strong);
+
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-success-border: var(--color-success-border);
+
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-warning-border: var(--color-warning-border);
+
+  --color-error: var(--color-error);
+  --color-error-soft: var(--color-error-soft);
+  --color-error-border: var(--color-error-border);
+
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  --color-info-border: var(--color-info-border);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* Base document styling enforcing light theme, crisp text rendering, and no horizontal overflow. */
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: var(--leading-normal);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--color-ink-primary);
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  /* Ensure consistent keyboard focus visibility on every interactive control. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Keep dialogs flat and styled with centralized surface tokens. */
+  dialog::backdrop {
+    background-color: rgba(31, 36, 43, 0.48);
+  }
+}
+
+/* Skip navigation link visible only on keyboard focus. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-toast);
+  transform: translateY(-160%);
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--color-civic-blue);
+  color: var(--color-ink-inverse);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Respect user reduced-motion preferences globally. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reusable editorial divider and container helpers bound to CSS variables. */
+.portal-container {
+  width: 100%;
+  max-width: var(--layout-max-width);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .portal-container {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .portal-container {
+    padding-inline: var(--space-8);
+  }
+}
+
+.portal-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding-inline: var(--space-1);
+  color: var(--color-ink-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.portal-nav-link:hover {
+  color: var(--color-ink-primary);
+}
+
+.portal-nav-link[aria-current='page'] {
+  color: var(--color-crimson);
+  font-weight: 600;
+}
+
+.portal-nav-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0.5rem;
+  left: 0;
+  height: 2px;
+  background-color: var(--color-crimson);
+}
+
+/* Explicit fluid display scale classes mapped directly to centralized typography tokens. */
+.text-display-xl {
+  font-size: var(--text-4xl);
+  line-height: var(--leading-tight);
+}
+
+.text-display-lg {
+  font-size: var(--text-3xl);
+  line-height: var(--leading-snug);
+}
+
+.text-display-md {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-snug);
+}

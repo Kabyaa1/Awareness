@@ -1,0 +1,6 @@
+{
+  "name": "Nepal Social Awareness Platform",
+  "description": "A bilingual English and Nepali civic and social-awareness portal foundation designed for public education, community dialogue, and trusted institutional publishing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

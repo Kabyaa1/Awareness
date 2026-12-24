@@ -1,0 +1,125 @@
+/* Centralized design tokens for the light-theme-only Nepal Social Awareness Platform. */
+:root {
+  color-scheme: light;
+
+  /* Brand and civic accent colors inspired by Nepal's public institutions. */
+  --color-crimson: #9e1b32;
+  --color-crimson-hover: #7f1528;
+  --color-crimson-soft: #f7ecee;
+  --color-crimson-border: #d9aeb6;
+
+  --color-civic-blue: #1b365d;
+  --color-civic-blue-hover: #142847;
+  --color-civic-blue-soft: #edf1f6;
+  --color-civic-blue-border: #b4c2d6;
+
+  /* Neutral surface and archival paper palette. */
+  --color-canvas: #faf8f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2efe9;
+  --color-surface-subtle: #eae5dc;
+
+  /* Neutral typography ink palette tuned for WCAG AA contrast. */
+  --color-ink-primary: #1f242b;
+  --color-ink-secondary: #333b46;
+  --color-ink-muted: #565f6d;
+  --color-ink-inverse: #ffffff;
+
+  /* Hairline border palette. */
+  --color-border-subtle: #e2dcd1;
+  --color-border-default: #cfc7b8;
+  --color-border-strong: #9c9384;
+
+  /* Semantic state palette paired always with icons and text labels. */
+  --color-success: #1a5e3a;
+  --color-success-soft: #eaf4ee;
+  --color-success-border: #a6cbb6;
+
+  --color-warning: #8a4b08;
+  --color-warning-soft: #fcf3e6;
+  --color-warning-border: #dfc198;
+
+  --color-error: #9e1b32;
+  --color-error-soft: #f9ecee;
+  --color-error-border: #dcaab3;
+
+  --color-info: #1b365d;
+  --color-info-soft: #edf1f6;
+  --color-info-border: #b4c2d6;
+
+  /* Focus ring color used for visible keyboard navigation. */
+  --color-focus-ring: #1b365d;
+
+  /* Typography stacks supporting Latin and Unicode Devanagari. */
+  --font-display: 'Source Serif 4', 'Noto Serif Devanagari', Georgia, serif;
+  --font-sans: 'Public Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Fluid type scale for readable hierarchy across 320px to ultrawide viewports. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.75rem, 2.5vw, 2.25rem);
+  --text-4xl: clamp(2.125rem, 3.8vw, 3.25rem);
+
+  /* Line heights tailored for English prose and Devanagari script ascenders. */
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.75;
+
+  /* Spacing scale based on a consistent 4px rhythm. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Layout measurements and minimum accessible touch targets. */
+  --layout-max-width: 75rem;
+  --layout-prose-width: 44rem;
+  --layout-header-height: 4.5rem;
+  --touch-target-min: 2.75rem;
+
+  /* Crisp institutional border widths and corner radii. */
+  --border-width: 1px;
+  --radius-none: 0px;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+
+  /* Subtle flat-feeling elevation shadows for overlays and focus states only. */
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgba(31, 36, 43, 0.06);
+  --shadow-md: 0 6px 18px rgba(31, 36, 43, 0.08);
+  --shadow-modal: 0 16px 40px rgba(31, 36, 43, 0.16);
+
+  /* Motion timings kept short for responsive interaction feedback. */
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Layering stack for sticky chrome, notifications, and modals. */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+/* Adjust vertical rhythm slightly when rendering Devanagari text. */
+:root[lang='ne'] {
+  --leading-tight: 1.32;
+  --leading-snug: 1.48;
+  --leading-normal: 1.72;
+  --leading-relaxed: 1.82;
+}
